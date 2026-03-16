@@ -109,48 +109,48 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01 | TBD | Pending |
-| DATA-02 | TBD | Pending |
-| DATA-03 | TBD | Pending |
-| DATA-04 | TBD | Pending |
-| DATA-05 | TBD | Pending |
-| DATA-06 | TBD | Pending |
-| DATA-07 | TBD | Pending |
-| CATL-01 | TBD | Pending |
-| CATL-02 | TBD | Pending |
-| CATL-03 | TBD | Pending |
-| OVER-01 | TBD | Pending |
-| OVER-02 | TBD | Pending |
-| OVER-03 | TBD | Pending |
-| OVER-04 | TBD | Pending |
-| SALE-01 | TBD | Pending |
-| SALE-02 | TBD | Pending |
-| SALE-03 | TBD | Pending |
-| SALE-04 | TBD | Pending |
-| SALE-05 | TBD | Pending |
-| SALE-06 | TBD | Pending |
-| CASH-01 | TBD | Pending |
-| CASH-02 | TBD | Pending |
-| CASH-03 | TBD | Pending |
-| CASH-04 | TBD | Pending |
-| CAPT-01 | TBD | Pending |
-| CAPT-02 | TBD | Pending |
-| CAPT-03 | TBD | Pending |
-| INVT-01 | TBD | Pending |
-| INVT-02 | TBD | Pending |
-| VIZ-01 | TBD | Pending |
-| VIZ-02 | TBD | Pending |
-| VIZ-03 | TBD | Pending |
-| VIZ-04 | TBD | Pending |
-| FILT-01 | TBD | Pending |
-| FILT-02 | TBD | Pending |
-| FILT-03 | TBD | Pending |
+| DATA-01 | Phase 2 | Pending |
+| DATA-02 | Phase 2 | Pending |
+| DATA-03 | Phase 2 | Pending |
+| DATA-04 | Phase 2 | Pending |
+| DATA-05 | Phase 4 | Pending |
+| DATA-06 | Phase 4 | Pending |
+| DATA-07 | Phase 2 | Pending |
+| CATL-01 | Phase 3 | Pending |
+| CATL-02 | Phase 3 | Pending |
+| CATL-03 | Phase 3 | Pending |
+| OVER-01 | Phase 5 | Pending |
+| OVER-02 | Phase 5 | Pending |
+| OVER-03 | Phase 5 | Pending |
+| OVER-04 | Phase 5 | Pending |
+| SALE-01 | Phase 6 | Pending |
+| SALE-02 | Phase 6 | Pending |
+| SALE-03 | Phase 6 | Pending |
+| SALE-04 | Phase 6 | Pending |
+| SALE-05 | Phase 6 | Pending |
+| SALE-06 | Phase 6 | Pending |
+| CASH-01 | Phase 7 | Pending |
+| CASH-02 | Phase 7 | Pending |
+| CASH-03 | Phase 7 | Pending |
+| CASH-04 | Phase 7 | Pending |
+| CAPT-01 | Phase 8 | Pending |
+| CAPT-02 | Phase 8 | Pending |
+| CAPT-03 | Phase 8 | Pending |
+| INVT-01 | Phase 9 | Pending |
+| INVT-02 | Phase 9 | Pending |
+| VIZ-01 | Phase 10 | Pending |
+| VIZ-02 | Phase 10 | Pending |
+| VIZ-03 | Phase 10 | Pending |
+| VIZ-04 | Phase 10 | Pending |
+| FILT-01 | Phase 10 | Pending |
+| FILT-02 | Phase 10 | Pending |
+| FILT-03 | Phase 10 | Pending |
 
 **Coverage:**
 - v1 requirements: 36 total
-- Mapped to phases: 0
-- Unmapped: 36 ⚠️
+- Mapped to phases: 36
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-15*
-*Last updated: 2026-03-15 after initial definition*
+*Last updated: 2026-03-15 after roadmap creation*

@@ -1,0 +1,212 @@
+# Roadmap: Immermex Financial Dashboard
+
+## Overview
+
+This roadmap transforms Immermex's monthly Excel reporting into an automated financial dashboard. The journey begins with building a robust data foundation (Phases 1-2), establishing the semantic layer for financial interpretation (Phases 3-4), then delivering user-facing dashboards incrementally (Phases 5-9), and finally enhancing with advanced visualizations and filtering (Phase 10). Each phase delivers a coherent, testable capability that builds toward replacing the Excel-based reporting workflow with an integrated web dashboard showing KPIs, budget comparisons, and year-over-year trends.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation & Database Schema** - Supabase project setup and core database structure
+- [ ] **Phase 2: Excel ETL Pipeline** - Upload, parse, validate, and load 4-sheet Excel template
+- [ ] **Phase 3: Chart of Accounts & Catalogue** - Semantic mapping layer for financial categorization
+- [ ] **Phase 4: Budget & External Data** - Budget scenarios and Banxico API integration
+- [ ] **Phase 5: Overview Dashboard** - Executive KPI view with traffic lights and comparisons
+- [ ] **Phase 6: Sales & Profitability Analysis** - Sales metrics in TON/MXN with margin analysis
+- [ ] **Phase 7: Cash Flow & Liquidity** - Cash flow visualization and liquidity metrics
+- [ ] **Phase 8: Capital Structure & Balance Sheet** - Financial position and solvency indicators
+- [ ] **Phase 9: Inventory Management** - Plant and fiscal inventory tracking
+- [ ] **Phase 10: Visualization & Filtering** - Advanced charts and cross-dashboard filtering
+
+## Phase Details
+
+### Phase 1: Foundation & Database Schema
+**Goal**: Database infrastructure exists with versioned control tables and granular storage for all financial data types
+**Depends on**: Nothing (first phase)
+**Requirements**: None directly (enables all other requirements)
+**Success Criteria** (what must be TRUE):
+  1. Supabase project is provisioned and connected to Next.js application
+  2. Database schema includes control tables (upload_batches, uploaded_files, upload_validation_errors)
+  3. Database schema includes granular tables (gl_trial_balance, sales_transactions, inventory_plant, inventory_fiscal)
+  4. Database schema includes dimension tables (dim_period, dim_account, dim_customer, dim_product, dim_family)
+  5. User can run test queries against all tables to verify structure
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: TBD
+- [ ] 01-02: TBD
+
+### Phase 2: Excel ETL Pipeline
+**Goal**: User can upload monthly Excel template and system loads validated data into granular tables with version tracking
+**Depends on**: Phase 1
+**Requirements**: DATA-01, DATA-02, DATA-03, DATA-04, DATA-07
+**Success Criteria** (what must be TRUE):
+  1. User can upload 4-sheet Excel file (Balanza, Ventas, Inv Planta, Inv Fiscal) via dashboard form
+  2. System validates uploaded file and displays clear error messages when validation fails (missing sheets, wrong headers, invalid data types)
+  3. System parses all 4 sheets and loads data into respective tables (gl_trial_balance, sales_transactions, inventory_plant, inventory_fiscal)
+  4. System detects upload period automatically and assigns unique batch_id with version tracking
+  5. User can re-upload same period and system replaces old version without creating duplicates
+  6. User can see upload history showing all batches with status (processing/completed/failed)
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: TBD
+- [ ] 02-02: TBD
+- [ ] 02-03: TBD
+
+### Phase 3: Chart of Accounts & Catalogue
+**Goal**: Financial data can be correctly categorized using chart of accounts mapping and unmapped accounts are detected automatically
+**Depends on**: Phase 2
+**Requirements**: CATL-01, CATL-02, CATL-03
+**Success Criteria** (what must be TRUE):
+  1. User can upload CSV seed file to populate chart of accounts mapping (cuenta → categoria financiera)
+  2. System auto-populates dimension tables (dim_customer, dim_product, dim_family) from uploaded Excel data
+  3. System detects when uploaded trial balance contains GL accounts not in dim_account_mapping
+  4. System blocks uploads with unmapped accounts and shows clear error listing missing accounts
+  5. User can query trial balance and see financial categorization (Activo/Pasivo/Capital) applied correctly
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: TBD
+- [ ] 03-02: TBD
+
+### Phase 4: Budget & External Data
+**Goal**: Budget scenarios are loaded and exchange rates are fetched automatically to enable comparison views
+**Depends on**: Phase 3
+**Requirements**: DATA-05, DATA-06
+**Success Criteria** (what must be TRUE):
+  1. User can upload normalized budget file with scenario labels (Base/Optimista/Pesimista)
+  2. System loads budget data into budget_metrics table with proper scenario tagging
+  3. System fetches FIX USD/MXN exchange rate automatically from Banxico SIE API
+  4. System fetches relevant interest rates (TIIE, Cetes) from Banxico SIE API
+  5. User can view fetched exchange rates and see daily FIX values for current month
+  6. System caches Banxico data with 24-hour TTL to avoid excessive API calls
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: TBD
+- [ ] 04-02: TBD
+
+### Phase 5: Overview Dashboard
+**Goal**: User sees executive KPI overview with traffic lights, budget comparisons, and automated insights
+**Depends on**: Phase 4
+**Requirements**: OVER-01, OVER-02, OVER-03, OVER-04
+**Success Criteria** (what must be TRUE):
+  1. User sees KPI cards showing: Ventas TON, Ventas MXN, Utilidad Bruta, Margen Bruto %, Precio Promedio/kg, Liquidez, Razon de Endeudamiento, Inventario Total
+  2. Each KPI displays traffic light indicator (green/yellow/red based on thresholds)
+  3. Each KPI shows variation vs selected budget scenario (delta absoluto + porcentaje)
+  4. Each KPI shows variation vs prior year same period (delta absoluto + porcentaje)
+  5. Dashboard generates automatic narrative insights (e.g., "volumen -37% vs presupuesto")
+  6. User can select budget scenario (Base/Optimista/Pesimista) via dropdown and all KPIs update
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: TBD
+- [ ] 05-02: TBD
+- [ ] 05-03: TBD
+
+### Phase 6: Sales & Profitability Analysis
+**Goal**: User can analyze sales performance in TON and MXN with profitability metrics and pricing trends
+**Depends on**: Phase 5
+**Requirements**: SALE-01, SALE-02, SALE-03, SALE-04, SALE-05, SALE-06
+**Success Criteria** (what must be TRUE):
+  1. User can view sales in TON with Year-over-Year comparison (bar chart + table)
+  2. User can view sales in MXN with Year-over-Year comparison (bar chart + table)
+  3. User can view gross profit and gross margin % with YoY comparison
+  4. User can view financial result (interest income/expense, FX gains/losses) with YoY comparison
+  5. User can view average price per kg with monthly trend line
+  6. User can view profitability indicators (operating margin, EBITDA margin, net margin) with trend analysis
+**Plans**: TBD
+
+Plans:
+- [ ] 06-01: TBD
+- [ ] 06-02: TBD
+
+### Phase 7: Cash Flow & Liquidity
+**Goal**: User can view cash flow analysis with waterfall visualization and liquidity metrics
+**Depends on**: Phase 5
+**Requirements**: CASH-01, CASH-02, CASH-03, CASH-04
+**Success Criteria** (what must be TRUE):
+  1. User can view historical cash flow derived from trial balance movements
+  2. User can view liquidity metrics (razon circulante, prueba acida, capital de trabajo)
+  3. User can view break-even analysis showing fixed costs / contribution margin
+  4. User sees current position vs break-even point with visual indicator
+  5. User can view cash flow waterfall chart showing inflows/outflows from opening to closing cash
+**Plans**: TBD
+
+Plans:
+- [ ] 07-01: TBD
+- [ ] 07-02: TBD
+
+### Phase 8: Capital Structure & Balance Sheet
+**Goal**: User can view financial balance sheet and solvency analysis with historical trends
+**Depends on**: Phase 5
+**Requirements**: CAPT-01, CAPT-02, CAPT-03
+**Success Criteria** (what must be TRUE):
+  1. User can view financial balance sheet mapped from trial balance (Activo/Pasivo/Capital)
+  2. Balance sheet displays proper account categorization from chart of accounts mapping
+  3. User can view liabilities detail breakdown (corto plazo, largo plazo, proveedores, deuda bancaria)
+  4. User can view solvency indicators (razon de endeudamiento, apalancamiento, cobertura de intereses)
+  5. User can see historical trend charts for solvency indicators showing 12-month progression
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD
+- [ ] 08-02: TBD
+
+### Phase 9: Inventory Management
+**Goal**: User can view current inventory levels in plant and fiscal warehouse with breakdowns by family and product
+**Depends on**: Phase 5
+**Requirements**: INVT-01, INVT-02
+**Success Criteria** (what must be TRUE):
+  1. User can view plant inventory summary from Inv Planta sheet (by family, by product, totals in KGS)
+  2. User can view fiscal/bonded warehouse inventory from Inv Fiscal sheet (by IMI, by supplier, totals in KGS)
+  3. User sees total inventory value combining plant and fiscal inventory
+  4. User can drill down into inventory by product family to see detail rows
+**Plans**: TBD
+
+Plans:
+- [ ] 09-01: TBD
+
+### Phase 10: Visualization & Filtering
+**Goal**: Advanced charting and cross-dashboard filtering enable deep analysis across all views
+**Depends on**: Phases 6, 7, 8, 9
+**Requirements**: VIZ-01, VIZ-02, VIZ-03, VIZ-04, FILT-01, FILT-02, FILT-03
+**Success Criteria** (what must be TRUE):
+  1. All metric dashboards display bar charts comparing Real vs Presupuesto vs Prior Year
+  2. All metric dashboards display cumulative monthly trend lines (YTD accumulation)
+  3. User can drill down into sales and profitability tables by client and product
+  4. User can view inline report-style presentation mirroring current monthly financial report format
+  5. User can filter by period (month/year selector) across all dashboard views
+  6. User can toggle between YTD and monthly views globally
+  7. User can filter by budget scenario (Base/Optimista/Pesimista) affecting all comparisons
+  8. User can filter sales/profitability views by client, product family, and product
+**Plans**: TBD
+
+Plans:
+- [ ] 10-01: TBD
+- [ ] 10-02: TBD
+- [ ] 10-03: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation & Database Schema | 0/0 | Not started | - |
+| 2. Excel ETL Pipeline | 0/0 | Not started | - |
+| 3. Chart of Accounts & Catalogue | 0/0 | Not started | - |
+| 4. Budget & External Data | 0/0 | Not started | - |
+| 5. Overview Dashboard | 0/0 | Not started | - |
+| 6. Sales & Profitability Analysis | 0/0 | Not started | - |
+| 7. Cash Flow & Liquidity | 0/0 | Not started | - |
+| 8. Capital Structure & Balance Sheet | 0/0 | Not started | - |
+| 9. Inventory Management | 0/0 | Not started | - |
+| 10. Visualization & Filtering | 0/0 | Not started | - |
