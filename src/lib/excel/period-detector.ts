@@ -40,7 +40,8 @@ export function detectPeriod(filename: string): Period {
         year,
         month,
         batchKey: `${year}-${String(month).padStart(2, '0')}`,
-        display: `${MONTH_NAMES_ES[month - 1]} ${year}`
+        display: `${MONTH_NAMES_ES[month - 1]} ${year}`,
+        fromFilename: true
       }
     }
   }
@@ -63,7 +64,8 @@ export function detectPeriod(filename: string): Period {
           year,
           month,
           batchKey: `${year}-${String(month).padStart(2, '0')}`,
-          display: `${MONTH_NAMES_ES[i]} ${year}`
+          display: `${MONTH_NAMES_ES[i]} ${year}`,
+          fromFilename: true
         }
       }
     }
@@ -78,6 +80,52 @@ export function detectPeriod(filename: string): Period {
     year,
     month,
     batchKey: `${year}-${String(month).padStart(2, '0')}`,
-    display: `${MONTH_NAMES_ES[month - 1]} ${year}`
+    display: `${MONTH_NAMES_ES[month - 1]} ${year}`,
+    fromFilename: false
+  }
+}
+
+/**
+ * Detects period from parsed Ventas rows by looking at the last rows in the sheet.
+ * Takes the latest year/month found in the tail of the data (last 50 rows).
+ * If the latest month matches the current month, assumes incomplete data
+ * and picks the previous complete month instead.
+ *
+ * @param ventasRows - Parsed and validated Ventas rows with ano/mes fields
+ * @returns Period object or null if no rows available
+ */
+export function detectPeriodFromData(ventasRows: { ano: number; mes: number }[]): Period | null {
+  if (ventasRows.length === 0) return null
+
+  // Look at the last 50 rows to find the latest period
+  const tail = ventasRows.slice(-50)
+
+  let maxYear = 0
+  let maxMonth = 0
+  for (const row of tail) {
+    if (row.ano > maxYear || (row.ano === maxYear && row.mes > maxMonth)) {
+      maxYear = row.ano
+      maxMonth = row.mes
+    }
+  }
+
+  if (maxYear === 0) return null
+
+  // Cross-check: if latest month matches current month, step back one month
+  // (current month data is likely incomplete — user wants last complete month)
+  const now = new Date()
+  if (maxYear === now.getFullYear() && maxMonth === now.getMonth() + 1) {
+    maxMonth -= 1
+    if (maxMonth === 0) {
+      maxMonth = 12
+      maxYear -= 1
+    }
+  }
+
+  return {
+    year: maxYear,
+    month: maxMonth,
+    batchKey: `${maxYear}-${String(maxMonth).padStart(2, '0')}`,
+    display: `${MONTH_NAMES_ES[maxMonth - 1]} ${maxYear}`
   }
 }

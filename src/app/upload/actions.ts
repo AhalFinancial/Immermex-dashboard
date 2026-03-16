@@ -5,7 +5,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { parseExcelFile, validateFileType, hasValidationErrors, collectAllErrors } from '@/lib/excel/parser'
-import { detectPeriod } from '@/lib/excel/period-detector'
+import { detectPeriod, detectPeriodFromData } from '@/lib/excel/period-detector'
 import type {
   Period,
   SheetValidationError,
@@ -106,8 +106,14 @@ export async function validateAndPreview(formData: FormData): Promise<PreviewRes
       }
     }
 
-    // Detect period from filename
-    const period = detectPeriod(file.name)
+    // Detect period: try filename first, fall back to Ventas data
+    let period = detectPeriod(file.name)
+    if (period.fromFilename === false && parsedWorkbook.ventas.data.length > 0) {
+      const dataPeriod = detectPeriodFromData(parsedWorkbook.ventas.data)
+      if (dataPeriod) {
+        period = dataPeriod
+      }
+    }
 
     // Check if this period already exists in the database
     const supabase = await createClient()

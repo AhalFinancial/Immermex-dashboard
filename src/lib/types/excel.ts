@@ -10,6 +10,7 @@ export interface Period {
   month: number
   batchKey: string      // 'YYYY-MM' format (e.g., '2026-01')
   display: string       // Spanish display format (e.g., 'Enero 2026')
+  fromFilename?: boolean // Whether period was detected from filename (false = fallback)
 }
 
 // =============================================================================

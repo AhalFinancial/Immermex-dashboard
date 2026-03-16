@@ -31,7 +31,7 @@ BEGIN
   -- 1. Look up period_id
   SELECT period_id INTO v_period_id
   FROM dim_period
-  WHERE year_num = p_period_year AND period_num = p_period_month;
+  WHERE "year" = p_period_year AND "month" = p_period_month;
 
   IF v_period_id IS NULL THEN
     RAISE EXCEPTION 'Period not found for year % month %', p_period_year, p_period_month;
@@ -180,7 +180,7 @@ EXCEPTION
     -- On any error, raise exception to trigger automatic rollback
     RAISE EXCEPTION 'Error loading batch data: %', SQLERRM;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 COMMENT ON FUNCTION load_batch_data IS 'Atomically loads data from all 4 Excel sheets into fact tables with version tracking';
 
@@ -220,7 +220,7 @@ EXCEPTION
   WHEN OTHERS THEN
     RAISE EXCEPTION 'Error deleting batch: %', SQLERRM;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 COMMENT ON FUNCTION delete_batch_data IS 'Deletes a batch and all associated fact table rows via CASCADE';
 
@@ -256,6 +256,6 @@ BEGIN
   FROM upload_batches ub
   ORDER BY ub.batch_key DESC, ub.version DESC;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 COMMENT ON FUNCTION get_upload_history IS 'Returns upload history sorted by batch_key DESC, version DESC for UI display';

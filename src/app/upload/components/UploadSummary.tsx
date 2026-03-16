@@ -20,11 +20,17 @@ export function UploadSummary({
   rowCounts,
   onViewHistory
 }: UploadSummaryProps) {
-  const sheetLabels: Record<string, string> = {
-    balanza: 'Balanza',
-    ventas: 'Ventas',
-    inv_planta: 'Inv Planta',
-    inv_fiscal: 'Inv Fiscal'
+  // Normalize keys: RPC returns "Balanza"/"Inv Planta", preview uses "balanza"/"inv_planta"
+  const sheetEntries: { key: string; label: string }[] = [
+    { key: 'Balanza',    label: 'Balanza' },
+    { key: 'Ventas',     label: 'Ventas' },
+    { key: 'Inv Planta', label: 'Inv Planta' },
+    { key: 'Inv Fiscal', label: 'Inv Fiscal' },
+  ]
+
+  const getCount = (key: string): number => {
+    // Try exact key first, then lowercase/underscore variant
+    return rowCounts[key] ?? rowCounts[key.toLowerCase().replace(/ /g, '_')] ?? 0
   }
 
   const totalRows = Object.values(rowCounts).reduce((sum, count) => sum + count, 0)
@@ -54,9 +60,8 @@ export function UploadSummary({
           </p>
 
           <div className="space-y-2">
-            {Object.keys(sheetLabels).map((key) => {
-              const label = sheetLabels[key]
-              const count = rowCounts[key] || 0
+            {sheetEntries.map(({ key, label }) => {
+              const count = getCount(key)
 
               return (
                 <div key={key} className="flex justify-between items-center text-sm">
