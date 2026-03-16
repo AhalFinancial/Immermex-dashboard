@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 3 - Chart of Accounts & Catalogue
+**Current focus:** Phase 4 - Budget & External Data
 
 ## Current Position
 
-Phase: 3 of 10 (Chart of Accounts & Catalogue)
-Plan: 3 of 3 in current phase
-Status: In Progress
-Last activity: 2026-03-16 — Completed plan 03-02 (Upload Pipeline Integration)
+Phase: 4 of 10 (Budget & External Data)
+Plan: Not yet started
+Status: Ready to plan
+Last activity: 2026-03-16 — Completed Phase 3 (Chart of Accounts & Catalogue)
 
-Progress: [████░░░░░░] 47%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 8
-- Average duration: 5.2 minutes
-- Total execution time: 0.71 hours
+- Total plans completed: 9
+- Average duration: 14.5 minutes
+- Total execution time: 2.18 hours
 
 **By Phase:**
 
@@ -29,11 +29,11 @@ Progress: [████░░░░░░] 47%
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
 | 02 | 4 | 17.25 min | 4.3 min |
-| 03 | 2 | 14.7 min | 7.4 min |
+| 03 | 3 | 104.7 min | 34.9 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-03 (7 min), 02-04 (0.25 min), 03-01 (5.7 min), 03-02 (9 min)
-- Trend: Variable with recent increase for complex integration work
+- Last 5 plans: 02-04 (0.25 min), 03-01 (5.7 min), 03-02 (9 min), 03-03 (90 min)
+- Trend: 03-03 was unusually long due to extensive production debugging with live data
 
 ## Accumulated Context
 
@@ -41,6 +41,15 @@ Progress: [████░░░░░░] 47%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 03-03 (2026-03-16):**
+- 3-segment account code format: AAA-BBB-CCC where 000 segments determine hierarchy level
+- Level 1: 000-000-XXX (headers), Level 2: XXX-000-000, Level 3: XXX-YYY-000, Level 4: XXX-YYY-ZZZ
+- Activo Circulante = accounts 102-119, Activo Fijo = accounts 120+ (hardcoded ranges)
+- Pasivo level 2 accounts default to 000-000-200, user manually classifies as Corto/Largo Plazo via dropdown
+- Synthetic parent accounts auto-created when intermediate parents missing from Balanza data
+- Removed fact table linking UPDATEs from upsert_dimension_entities to avoid statement timeouts
+- Paginated RPC fetching with .range() to bypass PostgREST 1000-row default limit
 
 **From 03-02 (2026-03-16):**
 - Upload pipeline automatically extracts and classifies accounts/customers/products/families during Excel upload
@@ -113,10 +122,10 @@ None yet.
 
 ### Blockers/Concerns
 
-**Phase 1 readiness:**
-- Chart of accounts CSV structure needs validation with finance team (actual account hierarchy unknown)
-- Budget file format needs inspection (assumed similar to Balanza, needs confirmation)
-- Banxico API authentication details needed (token format, series IDs)
+**Phase 3 production notes:**
+- Migration 00006 must be applied manually via Supabase Dashboard SQL Editor (CLI can't link to project)
+- Fact table linking (UPDATE statements joining facts to dimensions) was removed to avoid statement timeouts - this means dim_customer_id, dim_product_id etc. in fact tables may not be populated
+- This should be addressed in a future phase (possibly Phase 4 or 5) with background jobs or triggers
 
 **General:**
 - Manufacturing-specific ratio definitions may differ from general formulas (validate during Phase 5)
@@ -125,24 +134,22 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Completed 03-02-PLAN.md (Upload Pipeline Integration)
-Resume file: .planning/phases/03-chart-of-accounts-catalogue/03-03-PLAN.md
+Stopped at: Phase 4 context gathered
+Next action: Plan Phase 4 (Budget & External Data)
+Resume file: .planning/phases/04-budget-external-data/04-CONTEXT.md
 
-## Phase 2 Completion Notes
+## Phase Completion Notes
 
-Phase 2 (Excel ETL Pipeline) is complete with all 4 plans executed:
-- 02-01: Database RPCs for batch operations
-- 02-02: Excel validation and parsing
-- 02-03: Upload page with Server Actions
-- 02-04: Upload history page with delete capability
+### Phase 1 (Foundation & Database Schema)
+Complete with all 2 plans executed. Database infrastructure with versioned control tables and granular storage for all financial data types.
 
-The Excel ETL pipeline is production-ready with multi-sheet validation, period detection, versioning, batch loading, and full upload lifecycle management.
+### Phase 2 (Excel ETL Pipeline)
+Complete with all 4 plans executed. Production-ready Excel ETL pipeline with multi-sheet validation, period detection, versioning, batch loading, and full upload lifecycle management.
 
-## Phase 3 Progress
+### Phase 3 (Chart of Accounts & Catalogue)
+Complete with all 3 plans executed:
+- 03-01: Backend mapping libraries and database migration
+- 03-02: Upload pipeline integration with dimension extraction
+- 03-03: Catalog UI with tree/table views, inline editing, and extensive production debugging
 
-Phase 3 (Chart of Accounts & Catalogue) in progress (2 of 3 plans complete):
-- 03-01: Backend mapping libraries and database migration (complete)
-- 03-02: Upload pipeline integration (complete)
-- 03-03: Catalog UI with tree/table views (pending)
-
-The upload pipeline now automatically classifies accounts and extracts dimension entities during Excel upload, with fuzzy match confirmation for customer deduplication and warning banners for low-confidence account mappings.
+The account classification system handles the company's specific 3-segment code format (AAA-BBB-CCC), auto-creates synthetic parent accounts, hardcodes Activo Circulante/Fijo ranges, and provides manual Pasivo subcategory classification. User verified the complete flow works end-to-end.
