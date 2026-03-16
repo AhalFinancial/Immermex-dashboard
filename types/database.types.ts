@@ -487,10 +487,12 @@ export interface Database {
           batch_id: number
           batch_key: string
           version: number
-          file_name: string
-          uploaded_at: string
           status: string
+          uploaded_at: string
+          completed_at: string | null
+          error_message: string | null
           row_counts: Json
+          file_name: string
         }[]
       }
     }
