@@ -6,6 +6,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { parseExcelFile, validateFileType, hasValidationErrors, collectAllErrors } from '@/lib/excel/parser'
 import { detectPeriod, detectPeriodFromData } from '@/lib/excel/period-detector'
+import { extractDimensions } from '@/lib/excel/dimension-extractor'
+import { findDuplicateCustomers } from '@/lib/mapping/fuzzy-matcher'
 import type {
   Period,
   SheetValidationError,
@@ -14,6 +16,7 @@ import type {
   InvPlantaRow,
   InvFiscalRow
 } from '@/lib/types/excel'
+import type { FuzzyMatchResult } from '@/lib/types/mapping'
 
 // =============================================================================
 // Return Types
@@ -35,6 +38,20 @@ export interface PreviewResult {
     invPlantaRows: InvPlantaRow[]
     invFiscalRows: InvFiscalRow[]
   }
+  dimensionSummary?: {
+    totalAccounts: number
+    flaggedCount: number
+    blockedCount: number
+    newCustomers: number
+    newProducts: number
+    newFamilies: number
+  }
+  fuzzyMatches?: Array<{
+    newName: string
+    existingId: number
+    existingName: string
+    similarity: number
+  }>
 }
 
 export interface LoadResult {
@@ -44,6 +61,13 @@ export interface LoadResult {
   version?: number
   period?: Period
   rowCounts?: Record<string, number>
+  mappingSummary?: {
+    accountsClassified: number
+    flaggedCount: number
+    customersUpserted: number
+    productsUpserted: number
+    familiesUpserted: number
+  }
 }
 
 // =============================================================================
@@ -140,7 +164,88 @@ export async function validateAndPreview(formData: FormData): Promise<PreviewRes
       inv_fiscal: parsedWorkbook.invFiscal.rowCount
     }
 
-    // Return preview result with parsed data (for stateless flow)
+    // Extract dimensions from parsed data
+    const dimensionResult = extractDimensions({
+      balanzaRows: parsedWorkbook.balanza.data,
+      ventasRows: parsedWorkbook.ventas.data,
+      invPlantaRows: parsedWorkbook.invPlanta.data,
+      invFiscalRows: parsedWorkbook.invFiscal.data
+    })
+
+    // BLOCKING CHECK: If any accounts have zero pattern match (non-digit first character), block upload
+    if (dimensionResult.blockedAccounts.length > 0) {
+      const blockedCodes = dimensionResult.blockedAccounts
+        .map(acc => acc.cuentaCodigo)
+        .join(', ')
+
+      return {
+        success: false,
+        errors: [{
+          sheet: 'Balanza',
+          row: 0,
+          column: 'cuenta_codigo',
+          message: `Upload blocked: ${dimensionResult.blockedAccounts.length} accounts have completely unrecognizable format (non-numeric codes): ${blockedCodes}. Please check account numbers.`
+        }]
+      }
+    }
+
+    // Count flagged accounts (LOW/MEDIUM confidence or 'Otro' type that are NOT blocked)
+    const flaggedAccounts = dimensionResult.accounts.filter(
+      acc => acc.needsReview === true && acc.isBlocked === false
+    )
+
+    // Build dimension summary
+    const dimensionSummary = {
+      totalAccounts: dimensionResult.accounts.length,
+      flaggedCount: flaggedAccounts.length,
+      blockedCount: dimensionResult.blockedAccounts.length,
+      newCustomers: dimensionResult.customers.length,
+      newProducts: dimensionResult.products.length,
+      newFamilies: dimensionResult.families.length
+    }
+
+    // Fetch existing customers for fuzzy matching
+    const { data: existingCustomers, error: customerError } = (await supabase
+      .from('dim_customer')
+      .select('customer_id, nombre_cliente')) as {
+        data: Array<{ customer_id: number; nombre_cliente: string }> | null
+        error: any
+      }
+
+    if (customerError) {
+      console.error('Error fetching existing customers:', customerError)
+      // Continue without fuzzy matching - not critical
+    }
+
+    // Perform fuzzy matching for new customers
+    const fuzzyMatches: Array<{
+      newName: string
+      existingId: number
+      existingName: string
+      similarity: number
+    }> = []
+
+    if (existingCustomers && existingCustomers.length > 0) {
+      for (const newCustomer of dimensionResult.customers) {
+        const matchResult = findDuplicateCustomers(
+          newCustomer,
+          existingCustomers.map(c => ({ id: c.customer_id, name: c.nombre_cliente }))
+        )
+
+        // If needs confirmation (85-95% similarity), add to fuzzy matches
+        if (matchResult.needsConfirmation && matchResult.candidates.length > 0) {
+          const bestMatch = matchResult.candidates[0]
+          fuzzyMatches.push({
+            newName: newCustomer,
+            existingId: bestMatch.id,
+            existingName: bestMatch.name,
+            similarity: bestMatch.similarity
+          })
+        }
+      }
+    }
+
+    // Return preview result with parsed data and dimension summary (for stateless flow)
     if (existingBatch) {
       return {
         success: true,
@@ -156,7 +261,9 @@ export async function validateAndPreview(formData: FormData): Promise<PreviewRes
           ventasRows: parsedWorkbook.ventas.data,
           invPlantaRows: parsedWorkbook.invPlanta.data,
           invFiscalRows: parsedWorkbook.invFiscal.data
-        }
+        },
+        dimensionSummary,
+        fuzzyMatches: fuzzyMatches.length > 0 ? fuzzyMatches : undefined
       }
     } else {
       return {
@@ -169,7 +276,9 @@ export async function validateAndPreview(formData: FormData): Promise<PreviewRes
           ventasRows: parsedWorkbook.ventas.data,
           invPlantaRows: parsedWorkbook.invPlanta.data,
           invFiscalRows: parsedWorkbook.invFiscal.data
-        }
+        },
+        dimensionSummary,
+        fuzzyMatches: fuzzyMatches.length > 0 ? fuzzyMatches : undefined
       }
     }
   } catch (error) {
@@ -205,6 +314,7 @@ export async function confirmAndLoad(data: {
   ventasRows: VentasRow[]
   invPlantaRows: InvPlantaRow[]
   invFiscalRows: InvFiscalRow[]
+  confirmedCustomerMerges?: Array<{ newName: string; existingId: number }>
 }): Promise<LoadResult> {
   try {
     const supabase = await createClient()
@@ -232,6 +342,70 @@ export async function confirmAndLoad(data: {
     // RPC returns JSONB with batch_id, version, period_id, row_counts
     const rpcResult = result as any
 
+    // Extract dimensions for classification and upserts
+    const dimensionResult = extractDimensions({
+      balanzaRows: data.balanzaRows,
+      ventasRows: data.ventasRows,
+      invPlantaRows: data.invPlantaRows,
+      invFiscalRows: data.invFiscalRows
+    })
+
+    // Call classify_and_upsert_accounts RPC
+    const { data: accountsResult, error: accountsError } = (await (supabase.rpc as any)(
+      'classify_and_upsert_accounts',
+      {
+        p_balanza_rows: data.balanzaRows
+      }
+    )) as { data: any; error: any }
+
+    if (accountsError) {
+      console.error('RPC error in classify_and_upsert_accounts:', accountsError)
+      // Continue - not critical for upload success, but log the error
+    }
+
+    const accountsSummary = accountsResult as any
+
+    // Handle customer merges if confirmed by user
+    let customersToUpsert = dimensionResult.customers
+
+    if (data.confirmedCustomerMerges && data.confirmedCustomerMerges.length > 0) {
+      // Build merge map: newName -> existingId
+      const mergeMap = new Map(
+        data.confirmedCustomerMerges.map(m => [m.newName, m.existingId])
+      )
+
+      // Filter out customers that user chose to merge (they already exist)
+      customersToUpsert = dimensionResult.customers.filter(
+        name => !mergeMap.has(name)
+      )
+    }
+
+    // Call upsert_dimension_entities RPC
+    const { data: entitiesResult, error: entitiesError } = (await (supabase.rpc as any)(
+      'upsert_dimension_entities',
+      {
+        p_customers: customersToUpsert,
+        p_products: dimensionResult.products,
+        p_families: dimensionResult.families
+      }
+    )) as { data: any; error: any }
+
+    if (entitiesError) {
+      console.error('RPC error in upsert_dimension_entities:', entitiesError)
+      // Continue - not critical for upload success, but log the error
+    }
+
+    const entitiesSummary = entitiesResult as any
+
+    // Build mapping summary
+    const mappingSummary = {
+      accountsClassified: accountsSummary?.total_accounts || 0,
+      flaggedCount: accountsSummary?.flagged_count || 0,
+      customersUpserted: entitiesSummary?.customers_upserted || 0,
+      productsUpserted: entitiesSummary?.products_upserted || 0,
+      familiesUpserted: entitiesSummary?.families_upserted || 0
+    }
+
     return {
       success: true,
       batchId: rpcResult.batch_id,
@@ -242,7 +416,8 @@ export async function confirmAndLoad(data: {
         batchKey: data.batchKey,
         display: `${getMonthName(data.periodMonth)} ${data.periodYear}`
       },
-      rowCounts: rpcResult.row_counts
+      rowCounts: rpcResult.row_counts,
+      mappingSummary
     }
   } catch (error) {
     console.error('Error in confirmAndLoad:', error)
