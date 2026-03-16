@@ -3,6 +3,7 @@ import "./globals.css";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { ExternalDataIndicators } from "@/components/ExternalDataIndicators";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -25,25 +26,28 @@ export default function RootLayout({
               <Link href="/" className="text-xl font-bold">
                 IMMERMEX
               </Link>
-              <div className="flex gap-6">
-                <Link
-                  href="/catalog"
-                  className="text-sm hover:text-primary transition-colors"
-                >
-                  Catálogo
-                </Link>
-                <Link
-                  href="/upload"
-                  className="text-sm hover:text-primary transition-colors"
-                >
-                  Subir
-                </Link>
-                <Link
-                  href="/upload/history"
-                  className="text-sm hover:text-primary transition-colors"
-                >
-                  Historial
-                </Link>
+              <div className="flex items-center gap-6">
+                <ExternalDataIndicators />
+                <div className="flex gap-6">
+                  <Link
+                    href="/catalog"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Catálogo
+                  </Link>
+                  <Link
+                    href="/upload"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Subir
+                  </Link>
+                  <Link
+                    href="/upload/history"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Historial
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
