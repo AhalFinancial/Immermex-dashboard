@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 3 of 10 (Chart of Accounts & Catalogue)
-Plan: 2 of 3 in current phase
+Plan: 3 of 3 in current phase
 Status: In Progress
-Last activity: 2026-03-16 — Completed plan 03-01 (Backend Mapping Libraries)
+Last activity: 2026-03-16 — Completed plan 03-02 (Upload Pipeline Integration)
 
-Progress: [████░░░░░░] 43%
+Progress: [████░░░░░░] 47%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 7
-- Average duration: 4.9 minutes
-- Total execution time: 0.57 hours
+- Total plans completed: 8
+- Average duration: 5.2 minutes
+- Total execution time: 0.71 hours
 
 **By Phase:**
 
@@ -29,11 +29,11 @@ Progress: [████░░░░░░] 43%
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
 | 02 | 4 | 17.25 min | 4.3 min |
-| 03 | 1 | 5.7 min | 5.7 min |
+| 03 | 2 | 14.7 min | 7.4 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (8 min), 02-03 (7 min), 02-04 (0.25 min), 03-01 (5.7 min)
-- Trend: Variable with recent normalization around 5-8 minutes
+- Last 5 plans: 02-03 (7 min), 02-04 (0.25 min), 03-01 (5.7 min), 03-02 (9 min)
+- Trend: Variable with recent increase for complex integration work
 
 ## Accumulated Context
 
@@ -41,6 +41,14 @@ Progress: [████░░░░░░] 43%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 03-02 (2026-03-16):**
+- Upload pipeline automatically extracts and classifies accounts/customers/products/families during Excel upload
+- Dimension extraction is additive and backward compatible - old uploads without dimension data still work
+- Fuzzy match confirmation shown during preview before final load (user must resolve customer duplicates)
+- User-confirmed merges filter out duplicate customers before upsert
+- FuzzyMatchConfirm uses card-based layout with toggle buttons (no Select/Table shadcn dependencies)
+- Mapping warning banner shows flagged account count with link to /catalog review page
 
 **From 03-01 (2026-03-16):**
 - Use fast-fuzzy with 85%/95% thresholds for customer deduplication (auto-match at 95%+, user confirmation at 85-95%)
@@ -117,8 +125,8 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Completed 03-01-PLAN.md (Backend Mapping Libraries)
-Resume file: .planning/phases/03-chart-of-accounts-catalogue/03-02-PLAN.md
+Stopped at: Completed 03-02-PLAN.md (Upload Pipeline Integration)
+Resume file: .planning/phases/03-chart-of-accounts-catalogue/03-03-PLAN.md
 
 ## Phase 2 Completion Notes
 
@@ -132,9 +140,9 @@ The Excel ETL pipeline is production-ready with multi-sheet validation, period d
 
 ## Phase 3 Progress
 
-Phase 3 (Chart of Accounts & Catalogue) in progress (1 of 3 plans complete):
+Phase 3 (Chart of Accounts & Catalogue) in progress (2 of 3 plans complete):
 - 03-01: Backend mapping libraries and database migration (complete)
-- 03-02: Upload pipeline integration (pending)
+- 03-02: Upload pipeline integration (complete)
 - 03-03: Catalog UI with tree/table views (pending)
 
-The mapping system foundation is in place with pattern-based classification, fuzzy matching, and family derivation ready for integration.
+The upload pipeline now automatically classifies accounts and extracts dimension entities during Excel upload, with fuzzy match confirmation for customer deduplication and warning banners for low-confidence account mappings.
