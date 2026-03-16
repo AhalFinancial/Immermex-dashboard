@@ -9,29 +9,30 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 
 ## Current Position
 
-Phase: 1 of 10 (Foundation & Database Schema)
-Plan: 2 of 2 in current phase
-Status: Completed
-Last activity: 2026-03-15 — Completed plan 01-02 (Fact Tables & Supabase Integration)
+Phase: 2 of 10 (Excel ETL Pipeline)
+Plan: 3 of 4 in current phase
+Status: In Progress
+Last activity: 2026-03-15 — Completed plan 02-02 (Batch Loading RPC Functions)
 
 Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 5 minutes
-- Total execution time: 0.17 hours
+- Total plans completed: 3
+- Average duration: 4 minutes
+- Total execution time: 0.20 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
+| 02 | 1 | 2 min | 2 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (6 min), 01-02 (4 min)
-- Trend: Improving (6m → 4m)
+- Last 5 plans: 01-01 (6 min), 01-02 (4 min), 02-02 (2 min)
+- Trend: Improving (6m → 4m → 2m)
 
 ## Accumulated Context
 
@@ -39,6 +40,13 @@ Progress: [██░░░░░░░░] 20%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 02-02 (2026-03-15):**
+- Use FOR UPDATE row lock to prevent concurrent version increment race conditions
+- Hard delete old batch on re-upload (CASCADE removes fact rows) rather than soft delete
+- Store per-sheet row counts in JSONB for flexible history display
+- Return JSONB from RPC functions for flexible API responses
+- Use COALESCE for numeric conversions to handle null values gracefully
 
 **From 01-02 (2026-03-15):**
 - Use NUMERIC(18,2) for all monetary amounts (saldo_*, mxn, total, neto_descuento, impuesto)
@@ -82,5 +90,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-15
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-excel-etl-pipeline/02-CONTEXT.md
+Stopped at: Completed 02-02-PLAN.md (Batch Loading RPC Functions)
+Resume file: .planning/phases/02-excel-etl-pipeline/02-02-SUMMARY.md
