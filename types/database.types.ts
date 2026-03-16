@@ -469,6 +469,87 @@ export interface Database {
           created_at?: string
         }
       }
+      // =============================================================================
+      // BUDGET & EXTERNAL DATA TABLES (Phase 4)
+      // =============================================================================
+      budget_metrics: {
+        Row: {
+          id: number
+          period_id: number
+          scenario: 'Base' | 'Optimista' | 'Pesimista'
+          metric_name: string
+          metric_value: number
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          period_id: number
+          scenario: 'Base' | 'Optimista' | 'Pesimista'
+          metric_name: string
+          metric_value: number
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          period_id?: number
+          scenario?: 'Base' | 'Optimista' | 'Pesimista'
+          metric_name?: string
+          metric_value?: number
+          created_at?: string
+        }
+      }
+      sales_targets: {
+        Row: {
+          id: number
+          customer_id: number | null
+          cliente: string
+          year: number
+          target_kgs: number
+          strategy_type: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          customer_id?: number | null
+          cliente: string
+          year: number
+          target_kgs: number
+          strategy_type?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          customer_id?: number | null
+          cliente?: string
+          year?: number
+          target_kgs?: number
+          strategy_type?: string | null
+          created_at?: string
+        }
+      }
+      external_data: {
+        Row: {
+          id: number
+          series_id: string
+          date: string
+          value: number
+          fetched_at: string
+        }
+        Insert: {
+          id?: number
+          series_id: string
+          date: string
+          value: number
+          fetched_at?: string
+        }
+        Update: {
+          id?: number
+          series_id?: string
+          date?: string
+          value?: number
+          fetched_at?: string
+        }
+      }
     }
     Views: {
       [_ in never]: never
@@ -544,6 +625,31 @@ export interface Database {
           p_parent_codigo?: string
         }
         Returns: Json
+      }
+      load_budget_batch: {
+        Args: {
+          p_budget_data: Json
+          p_targets_data: Json
+        }
+        Returns: Json
+      }
+      upsert_external_data: {
+        Args: {
+          p_data: Json
+        }
+        Returns: Json
+      }
+      get_latest_external_data: {
+        Args: Record<string, never>
+        Returns: {
+          fix_rate: number | null
+          brent_price: number | null
+          gas_price: number | null
+          fix_date: string | null
+          brent_date: string | null
+          gas_date: string | null
+          updated_at: string
+        }[]
       }
     }
     Enums: {
