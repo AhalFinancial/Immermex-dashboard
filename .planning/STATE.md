@@ -10,30 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 1 of 10 (Foundation & Database Schema)
-Plan: 0 of 0 in current phase
-Status: Ready to plan
-Last activity: 2026-03-15 — Roadmap created with 10 phases covering 36 requirements
+Plan: 1 of 2 in current phase
+Status: Executing
+Last activity: 2026-03-16 — Completed plan 01-01 (Project Scaffold & Core Schema)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 10%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: N/A
-- Total execution time: 0.0 hours
+- Total plans completed: 1
+- Average duration: 6 minutes
+- Total execution time: 0.1 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 1 | 6 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: None yet
-- Trend: N/A
-
-*Updated after each plan completion*
+- Last 5 plans: 01-01 (6 min)
+- Trend: N/A (insufficient data)
 
 ## Accumulated Context
 
@@ -42,13 +40,21 @@ Progress: [░░░░░░░░░░] 0%
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
+**From 01-01 (2026-03-16):**
+- Use BIGSERIAL for primary keys instead of UUID (simpler for internal app, better performance)
+- Skip RLS (Row Level Security) for Phase 1 (single-user app, can add in Phase 3 if needed)
+- Store parent and leaf accounts in same table with is_leaf flag (simpler than separate tables)
+- Use adjacency list pattern for account hierarchy (4-level hierarchy is shallow enough)
+- Extend dim_period to 2018-2026 to support Ventas 8-year history
+
+**From PROJECT.md:**
 - Next.js + Recharts for frontend (pending)
-- Supabase as backend único (pending)
+- Supabase as backend único (active - configured in 01-01)
 - Railway for hosting (pending)
 - Banxico API automática (pending)
 - CSV seed para catálogo contable (pending)
 - Plantilla sin fórmulas (pending)
-- Carga idempotente con versionado (pending)
+- Carga idempotente con versionado (active - control tables created in 01-01)
 
 ### Pending Todos
 
@@ -67,6 +73,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-15
-Stopped at: Roadmap creation complete, ready to begin Phase 1 planning
-Resume file: None
+Last session: 2026-03-16
+Stopped at: Completed 01-01-PLAN.md (Project Scaffold & Core Schema) - 2 tasks, 2 commits, 6 minutes
+Resume file: .planning/phases/01-foundation-database-schema/01-01-SUMMARY.md
