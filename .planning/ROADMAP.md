@@ -52,12 +52,13 @@ Plans:
   4. System detects upload period automatically and assigns unique batch_id with version tracking
   5. User can re-upload same period and system replaces old version without creating duplicates
   6. User can see upload history showing all batches with status (processing/completed/failed)
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
-- [ ] 02-03: TBD
+- [ ] 02-01-PLAN.md -- Install dependencies, Excel parsing library with Zod validation, period detection
+- [ ] 02-02-PLAN.md -- PostgreSQL RPC functions for transactional batch loading and versioning schema changes
+- [ ] 02-03-PLAN.md -- Upload page with Server Action, drag-drop UI, period confirmation, validation errors, summary
+- [ ] 02-04-PLAN.md -- Upload history page with expandable rows, delete action, and end-to-end verification
 
 ### Phase 3: Chart of Accounts & Catalogue
 **Goal**: Financial data can be correctly categorized using chart of accounts mapping and unmapped accounts are detected automatically
