@@ -70,11 +70,12 @@ Plans:
   3. System detects when uploaded trial balance contains GL accounts not in dim_account_mapping
   4. System blocks uploads with unmapped accounts and shows clear error listing missing accounts
   5. User can query trial balance and see financial categorization (Activo/Pasivo/Capital) applied correctly
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
+- [ ] 03-01-PLAN.md -- Backend mapping libraries (account classifier, fuzzy matcher, family deriver) and DB migration with classification RPCs
+- [ ] 03-02-PLAN.md -- Extend upload pipeline with account classification, dimension extraction, fuzzy match confirmation, and warning banner
+- [ ] 03-03-PLAN.md -- Catalog page with tree/table dual view, inline editing, flagged account filtering, and navigation
 
 ### Phase 4: Budget & External Data
 **Goal**: Budget scenarios are loaded and exchange rates are fetched automatically to enable comparison views
@@ -203,7 +204,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 |-------|----------------|--------|-----------|
 | 1. Foundation & Database Schema | 0/2 | Planning complete | - |
 | 2. Excel ETL Pipeline | 0/0 | Not started | - |
-| 3. Chart of Accounts & Catalogue | 0/0 | Not started | - |
+| 3. Chart of Accounts & Catalogue | 0/3 | Planning complete | - |
 | 4. Budget & External Data | 0/0 | Not started | - |
 | 5. Overview Dashboard | 0/0 | Not started | - |
 | 6. Sales & Profitability Analysis | 0/0 | Not started | - |
