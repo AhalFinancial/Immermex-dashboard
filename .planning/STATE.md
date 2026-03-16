@@ -108,8 +108,8 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Completed 02-04-PLAN.md (Upload History Page) — Phase 2 Complete
-Resume file: .planning/phases/02-excel-etl-pipeline/02-04-SUMMARY.md
+Stopped at: Phase 3 context gathered
+Resume file: .planning/phases/03-chart-of-accounts-catalogue/03-CONTEXT.md
 
 ## Phase 2 Completion Notes
 
