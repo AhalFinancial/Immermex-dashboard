@@ -88,11 +88,12 @@ Plans:
   4. System fetches relevant interest rates (TIIE, Cetes) from Banxico SIE API
   5. User can view fetched exchange rates and see daily FIX values for current month
   6. System caches Banxico data with 24-hour TTL to avoid excessive API calls
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: TBD
-- [ ] 04-02: TBD
+- [ ] 04-01-PLAN.md -- Database migrations for budget_metrics, sales_targets, external_data tables and RPC functions
+- [ ] 04-02-PLAN.md -- Budget loading CLI script with Commander.js and Excel parser for scenario sheets + Meta Ventas
+- [ ] 04-03-PLAN.md -- Railway cron service for Banxico/FRED API fetching and navbar header indicators
 
 ### Phase 5: Overview Dashboard
 **Goal**: User sees executive KPI overview with traffic lights, budget comparisons, and automated insights
