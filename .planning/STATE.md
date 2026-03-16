@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 2 - Excel ETL Pipeline
+**Current focus:** Phase 3 - Chart of Accounts & Catalogue
 
 ## Current Position
 
-Phase: 2 of 10 (Excel ETL Pipeline)
-Plan: 4 of 4 in current phase
-Status: Phase Complete
-Last activity: 2026-03-16 — Completed plan 02-04 (Upload History Page)
+Phase: 3 of 10 (Chart of Accounts & Catalogue)
+Plan: 2 of 3 in current phase
+Status: In Progress
+Last activity: 2026-03-16 — Completed plan 03-01 (Backend Mapping Libraries)
 
-Progress: [████░░░░░░] 40%
+Progress: [████░░░░░░] 43%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 4.7 minutes
-- Total execution time: 0.47 hours
+- Total plans completed: 7
+- Average duration: 4.9 minutes
+- Total execution time: 0.57 hours
 
 **By Phase:**
 
@@ -29,10 +29,11 @@ Progress: [████░░░░░░] 40%
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
 | 02 | 4 | 17.25 min | 4.3 min |
+| 03 | 1 | 5.7 min | 5.7 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-02 (2 min), 02-01 (8 min), 02-03 (7 min), 02-04 (0.25 min)
-- Trend: Highly variable (2m → 8m → 7m → 0.25m)
+- Last 5 plans: 02-01 (8 min), 02-03 (7 min), 02-04 (0.25 min), 03-01 (5.7 min)
+- Trend: Variable with recent normalization around 5-8 minutes
 
 ## Accumulated Context
 
@@ -40,6 +41,14 @@ Progress: [████░░░░░░] 40%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 03-01 (2026-03-16):**
+- Use fast-fuzzy with 85%/95% thresholds for customer deduplication (auto-match at 95%+, user confirmation at 85-95%)
+- Product codes use exact matching (SKU codes must match precisely, no fuzzy logic)
+- Accounts starting with digits 8/9/0 get LOW confidence and needsReview=true but are NOT blocked
+- ONLY accounts with non-digit first characters are blocked (zero pattern match per user decision)
+- User corrections are preserved via user_corrected flag - system never overwrites manual classifications
+- Family derivation replicates Excel formula: find first digit position, use 4-digit group if position <=3, else 2-digit group
 
 **From 02-04 (2026-03-16):**
 - Use year-based grouping for upload history (newest first)
@@ -108,8 +117,8 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-chart-of-accounts-catalogue/03-CONTEXT.md
+Stopped at: Completed 03-01-PLAN.md (Backend Mapping Libraries)
+Resume file: .planning/phases/03-chart-of-accounts-catalogue/03-02-PLAN.md
 
 ## Phase 2 Completion Notes
 
@@ -120,3 +129,12 @@ Phase 2 (Excel ETL Pipeline) is complete with all 4 plans executed:
 - 02-04: Upload history page with delete capability
 
 The Excel ETL pipeline is production-ready with multi-sheet validation, period detection, versioning, batch loading, and full upload lifecycle management.
+
+## Phase 3 Progress
+
+Phase 3 (Chart of Accounts & Catalogue) in progress (1 of 3 plans complete):
+- 03-01: Backend mapping libraries and database migration (complete)
+- 03-02: Upload pipeline integration (pending)
+- 03-03: Catalog UI with tree/table views (pending)
+
+The mapping system foundation is in place with pattern-based classification, fuzzy matching, and family derivation ready for integration.
