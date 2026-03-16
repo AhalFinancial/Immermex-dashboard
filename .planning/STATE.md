@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 1 of 10 (Foundation & Database Schema)
-Plan: 1 of 2 in current phase
-Status: Executing
-Last activity: 2026-03-16 — Completed plan 01-01 (Project Scaffold & Core Schema)
+Plan: 2 of 2 in current phase
+Status: Completed
+Last activity: 2026-03-15 — Completed plan 01-02 (Fact Tables & Supabase Integration)
 
-Progress: [█░░░░░░░░░] 10%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 6 minutes
-- Total execution time: 0.1 hours
+- Total plans completed: 2
+- Average duration: 5 minutes
+- Total execution time: 0.17 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01 | 1 | 6 min | 6 min |
+| 01 | 2 | 10 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (6 min)
-- Trend: N/A (insufficient data)
+- Last 5 plans: 01-01 (6 min), 01-02 (4 min)
+- Trend: Improving (6m → 4m)
 
 ## Accumulated Context
 
@@ -39,6 +39,14 @@ Progress: [█░░░░░░░░░] 10%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 01-02 (2026-03-15):**
+- Use NUMERIC(18,2) for all monetary amounts (saldo_*, mxn, total, neto_descuento, impuesto)
+- Use NUMERIC(12,2) for all weight/quantity columns (kgs, existencia)
+- Store 2-digit year as 4-digit (ano column) in sales_transactions for clarity
+- Keep producto field inconsistent in inventory_plant (stored as-is per user decision from research)
+- Use relative imports for types/database.types.ts (at root, outside src/)
+- Manual TypeScript type stub until Supabase local stack generates schema
 
 **From 01-01 (2026-03-16):**
 - Use BIGSERIAL for primary keys instead of UUID (simpler for internal app, better performance)
@@ -73,6 +81,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16
-Stopped at: Completed 01-01-PLAN.md (Project Scaffold & Core Schema) - 2 tasks, 2 commits, 6 minutes
-Resume file: .planning/phases/01-foundation-database-schema/01-01-SUMMARY.md
+Last session: 2026-03-15
+Stopped at: Completed 01-02-PLAN.md (Fact Tables & Supabase Integration) - 2 tasks, 2 commits, 4 minutes
+Resume file: .planning/phases/01-foundation-database-schema/01-02-SUMMARY.md
