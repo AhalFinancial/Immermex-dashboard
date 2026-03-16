@@ -35,11 +35,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Database schema includes granular tables (gl_trial_balance, sales_transactions, inventory_plant, inventory_fiscal)
   4. Database schema includes dimension tables (dim_period, dim_account, dim_customer, dim_product, dim_family)
   5. User can run test queries against all tables to verify structure
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
+- [ ] 01-01-PLAN.md -- Scaffold Next.js + Supabase, create control and dimension table migrations
+- [ ] 01-02-PLAN.md -- Create fact table migrations, seed dim_period, set up Supabase client and TypeScript types
 
 ### Phase 2: Excel ETL Pipeline
 **Goal**: User can upload monthly Excel template and system loads validated data into granular tables with version tracking
@@ -200,7 +200,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Database Schema | 0/0 | Not started | - |
+| 1. Foundation & Database Schema | 0/2 | Planning complete | - |
 | 2. Excel ETL Pipeline | 0/0 | Not started | - |
 | 3. Chart of Accounts & Catalogue | 0/0 | Not started | - |
 | 4. Budget & External Data | 0/0 | Not started | - |
