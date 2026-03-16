@@ -9,13 +9,15 @@ import { FileDropzone } from './components/FileDropzone'
 import { PeriodConfirmation } from './components/PeriodConfirmation'
 import { UploadSummary } from './components/UploadSummary'
 import { ValidationErrors } from './components/ValidationErrors'
+import { FuzzyMatchConfirm } from './components/FuzzyMatchConfirm'
+import type { FuzzyMatch } from './components/FuzzyMatchConfirm'
 import { validateAndPreview, confirmAndLoad } from './actions'
 import type { PreviewResult, LoadResult } from './actions'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
-type UploadState = 'idle' | 'validating' | 'preview' | 'confirming' | 'loading' | 'success' | 'error'
+type UploadState = 'idle' | 'validating' | 'preview' | 'fuzzy-review' | 'confirming' | 'loading' | 'success' | 'error'
 
 export default function UploadPage() {
   const router = useRouter()
@@ -34,6 +36,9 @@ export default function UploadPage() {
 
   // File name for display
   const [fileName, setFileName] = useState<string>('')
+
+  // Confirmed customer merges from fuzzy matching
+  const [confirmedMerges, setConfirmedMerges] = useState<Array<{ newName: string; existingId: number }>>([])
 
   // =============================================================================
   // Step 1: File Selection & Validation
@@ -71,7 +76,46 @@ export default function UploadPage() {
   // Step 2: Period Confirmation
   // =============================================================================
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
+    if (!previewData || !previewData.period || !previewData.parsedData) {
+      setErrorMessage('Missing preview data')
+      setState('error')
+      return
+    }
+
+    // Check if fuzzy matches need confirmation
+    if (previewData.fuzzyMatches && previewData.fuzzyMatches.length > 0) {
+      setState('fuzzy-review')
+    } else {
+      // No fuzzy matches - proceed directly to load
+      handleFinalLoad([])
+    }
+  }
+
+  const handleCancel = () => {
+    setState('idle')
+    setPreviewData(null)
+    setConfirmedMerges([])
+  }
+
+  // =============================================================================
+  // Step 3: Fuzzy Match Confirmation
+  // =============================================================================
+
+  const handleFuzzyConfirm = (merges: Array<{ newName: string; existingId: number }>) => {
+    setConfirmedMerges(merges)
+    handleFinalLoad(merges)
+  }
+
+  const handleFuzzyCancel = () => {
+    setState('preview')
+  }
+
+  // =============================================================================
+  // Step 4: Final Data Load
+  // =============================================================================
+
+  const handleFinalLoad = async (merges: Array<{ newName: string; existingId: number }>) => {
     if (!previewData || !previewData.period || !previewData.parsedData) {
       setErrorMessage('Missing preview data')
       setState('error')
@@ -82,7 +126,7 @@ export default function UploadPage() {
     setErrorMessage(null)
 
     try {
-      // Call confirmAndLoad with parsed data
+      // Call confirmAndLoad with parsed data and confirmed merges
       const result = await confirmAndLoad({
         batchKey: previewData.period.batchKey,
         periodYear: previewData.period.year,
@@ -91,7 +135,8 @@ export default function UploadPage() {
         balanzaRows: previewData.parsedData.balanzaRows,
         ventasRows: previewData.parsedData.ventasRows,
         invPlantaRows: previewData.parsedData.invPlantaRows,
-        invFiscalRows: previewData.parsedData.invFiscalRows
+        invFiscalRows: previewData.parsedData.invFiscalRows,
+        confirmedCustomerMerges: merges.length > 0 ? merges : undefined
       })
 
       if (!result.success) {
@@ -110,11 +155,6 @@ export default function UploadPage() {
     }
   }
 
-  const handleCancel = () => {
-    setState('idle')
-    setPreviewData(null)
-  }
-
   // =============================================================================
   // Reset Flow
   // =============================================================================
@@ -125,6 +165,7 @@ export default function UploadPage() {
     setLoadResult(null)
     setErrorMessage(null)
     setFileName('')
+    setConfirmedMerges([])
   }
 
   const handleViewHistory = () => {
@@ -153,7 +194,7 @@ export default function UploadPage() {
       <div className="mb-6">
         <FileDropzone
           onFileSelect={handleFileSelect}
-          disabled={isProcessing || state === 'preview' || state === 'success'}
+          disabled={isProcessing || state === 'preview' || state === 'fuzzy-review' || state === 'success'}
         />
       </div>
 
@@ -181,6 +222,15 @@ export default function UploadPage() {
         />
       )}
 
+      {/* Fuzzy Match Confirmation */}
+      {state === 'fuzzy-review' && previewData && previewData.fuzzyMatches && (
+        <FuzzyMatchConfirm
+          fuzzyMatches={previewData.fuzzyMatches}
+          onConfirm={handleFuzzyConfirm}
+          onCancel={handleFuzzyCancel}
+        />
+      )}
+
       {/* Success Summary */}
       {state === 'success' && loadResult && loadResult.period && loadResult.rowCounts && (
         <div className="space-y-6">
@@ -189,6 +239,7 @@ export default function UploadPage() {
             version={loadResult.version || 1}
             rowCounts={loadResult.rowCounts}
             onViewHistory={handleViewHistory}
+            mappingSummary={loadResult.mappingSummary}
           />
 
           <Button onClick={handleReset} variant="outline" className="w-full">

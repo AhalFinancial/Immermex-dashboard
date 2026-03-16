@@ -6,19 +6,28 @@
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
+import { MappingWarningBanner } from './MappingWarningBanner'
 
 interface UploadSummaryProps {
   period: string  // Display format (e.g., "Enero 2026")
   version: number
   rowCounts: Record<string, number>
   onViewHistory: () => void
+  mappingSummary?: {
+    accountsClassified: number
+    flaggedCount: number
+    customersUpserted: number
+    productsUpserted: number
+    familiesUpserted: number
+  }
 }
 
 export function UploadSummary({
   period,
   version,
   rowCounts,
-  onViewHistory
+  onViewHistory,
+  mappingSummary
 }: UploadSummaryProps) {
   // Normalize keys: RPC returns "Balanza"/"Inv Planta", preview uses "balanza"/"inv_planta"
   const sheetEntries: { key: string; label: string }[] = [
@@ -54,23 +63,73 @@ export function UploadSummary({
       </CardHeader>
 
       <CardContent>
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-green-900">
-            Rows Loaded: {totalRows.toLocaleString()}
-          </p>
+        <div className="space-y-4">
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-green-900">
+              Rows Loaded: {totalRows.toLocaleString()}
+            </p>
 
-          <div className="space-y-2">
-            {sheetEntries.map(({ key, label }) => {
-              const count = getCount(key)
+            <div className="space-y-2">
+              {sheetEntries.map(({ key, label }) => {
+                const count = getCount(key)
 
-              return (
-                <div key={key} className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">{label}</span>
-                  <span className="font-medium">{count.toLocaleString()}</span>
-                </div>
-              )
-            })}
+                return (
+                  <div key={key} className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">{label}</span>
+                    <span className="font-medium">{count.toLocaleString()}</span>
+                  </div>
+                )
+              })}
+            </div>
           </div>
+
+          {/* Mapping Summary Section */}
+          {mappingSummary && (
+            <div className="pt-3 border-t space-y-3">
+              <p className="text-sm font-medium text-green-900">
+                Dimensiones Procesadas:
+              </p>
+
+              <div className="space-y-2">
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">
+                    Cuentas clasificadas
+                    {mappingSummary.flaggedCount > 0 && (
+                      <span className="text-amber-600 ml-1">
+                        ({mappingSummary.flaggedCount} requieren revisión)
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-medium">{mappingSummary.accountsClassified.toLocaleString()}</span>
+                </div>
+
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">Clientes</span>
+                  <span className="font-medium">{mappingSummary.customersUpserted.toLocaleString()}</span>
+                </div>
+
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">Productos</span>
+                  <span className="font-medium">{mappingSummary.productsUpserted.toLocaleString()}</span>
+                </div>
+
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground">Familias</span>
+                  <span className="font-medium">{mappingSummary.familiesUpserted.toLocaleString()}</span>
+                </div>
+              </div>
+
+              {/* Warning banner for flagged accounts */}
+              {mappingSummary.flaggedCount > 0 && (
+                <div className="pt-2">
+                  <MappingWarningBanner
+                    flaggedCount={mappingSummary.flaggedCount}
+                    totalAccounts={mappingSummary.accountsClassified}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </CardContent>
 
