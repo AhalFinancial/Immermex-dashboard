@@ -123,12 +123,15 @@ export default function AccountTree({ accounts, onEdit }: AccountTreeProps) {
             </SelectContent>
           </Select>
         ) : (
-          <button
-            onClick={() => setEditingId(account.account_id)}
-            className="text-sm px-2 py-0.5 rounded hover:bg-accent"
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={(e) => { e.stopPropagation(); setEditingId(account.account_id) }}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); setEditingId(account.account_id) } }}
+            className="text-sm px-2 py-0.5 rounded hover:bg-accent cursor-pointer"
           >
             {optimisticUpdates.get(account.account_id) || account.account_type || 'Sin Clasificar'}
-          </button>
+          </span>
         )}
         {account.needs_review && (
           <span className="w-2 h-2 rounded-full bg-amber-500" title="Requiere revisión" />

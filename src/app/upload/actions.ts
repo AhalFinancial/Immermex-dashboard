@@ -17,6 +17,7 @@ import type {
   InvFiscalRow
 } from '@/lib/types/excel'
 import type { FuzzyMatchResult } from '@/lib/types/mapping'
+import { deriveFamilyFromProductCode } from '@/lib/mapping/family-deriver'
 
 // =============================================================================
 // Return Types
@@ -381,12 +382,22 @@ export async function confirmAndLoad(data: {
     }
 
     // Call upsert_dimension_entities RPC
+    // Wrap string arrays into JSONB objects matching RPC expectations
     const { data: entitiesResult, error: entitiesError } = (await (supabase.rpc as any)(
       'upsert_dimension_entities',
       {
-        p_customers: customersToUpsert,
-        p_products: dimensionResult.products,
-        p_families: dimensionResult.families
+        p_customers: customersToUpsert.map(name => ({ nombre_cliente: name })),
+        p_products: dimensionResult.products.map(p => {
+          const family = deriveFamilyFromProductCode(p.codigo)
+          return {
+            codigo: p.codigo,
+            nombre_producto: p.nombre || null,
+            micrage: p.micrage || null,
+            medida: p.medida || null,
+            familia_codigo: family.familyCode || null
+          }
+        }),
+        p_families: dimensionResult.families.map(code => ({ familia_codigo: code }))
       }
     )) as { data: any; error: any }
 

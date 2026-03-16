@@ -9,14 +9,29 @@ type DimAccount = Database['public']['Functions']['get_account_catalog']['Return
 export async function fetchAccountCatalog(): Promise<DimAccount[]> {
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase.rpc('get_account_catalog')
 
-    if (error) {
-      console.error('Error fetching account catalog:', error)
-      return []
+    // Fetch all accounts using service-level RPC
+    // Paginate to bypass PostgREST 1000-row default limit
+    const allAccounts: DimAccount[] = []
+    let offset = 0
+    const pageSize = 1000
+
+    while (true) {
+      const { data, error } = await (supabase.rpc('get_account_catalog') as any)
+        .range(offset, offset + pageSize - 1)
+
+      if (error) {
+        console.error('Error fetching account catalog:', error)
+        break
+      }
+
+      if (!data || data.length === 0) break
+      allAccounts.push(...data)
+      if (data.length < pageSize) break
+      offset += pageSize
     }
 
-    return data || []
+    return allAccounts
   } catch (err) {
     console.error('Exception in fetchAccountCatalog:', err)
     return []

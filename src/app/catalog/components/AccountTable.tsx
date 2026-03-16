@@ -23,9 +23,21 @@ import type { Database } from '@/../types/database.types'
 
 type DimAccount = Database['public']['Functions']['get_account_catalog']['Returns'][0]
 
+// Subcategory options for account types that have sub-headers
+// Pasivo level 2 accounts can be classified as Corto Plazo or Largo Plazo
+const SUBCATEGORY_OPTIONS: Record<string, Array<{ codigo: string; label: string }>> = {
+  'Pasivo': [
+    { codigo: '000-000-200', label: 'Sin clasificar' },
+    { codigo: '000-000-201', label: 'Pasivo Corto Plazo' },
+    { codigo: '000-000-202', label: 'Pasivo Largo Plazo' },
+  ]
+}
+
 interface AccountTableProps {
   accounts: DimAccount[]
+  allAccounts: DimAccount[]
   onEdit: (accountId: number, newType: string) => Promise<void>
+  onSubcategoryChange: (accountId: number, parentCodigo: string) => Promise<void>
 }
 
 const ACCOUNT_TYPES = [
@@ -41,7 +53,7 @@ const ACCOUNT_TYPES = [
 type SortField = 'cuenta_codigo' | 'nombre' | 'account_type' | 'level' | 'confidence'
 type SortDirection = 'asc' | 'desc'
 
-export default function AccountTable({ accounts, onEdit }: AccountTableProps) {
+export default function AccountTable({ accounts, allAccounts, onEdit, onSubcategoryChange }: AccountTableProps) {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<number, string>>(new Map())
   const [sortField, setSortField] = useState<SortField>('cuenta_codigo')
@@ -171,6 +183,7 @@ export default function AccountTable({ accounts, onEdit }: AccountTableProps) {
                   <ArrowUpDown className="h-4 w-4" />
                 </button>
               </TableHead>
+              <TableHead className="w-[140px]">Subcategoría</TableHead>
               <TableHead className="w-[80px]">
                 <button
                   onClick={() => handleSort('level')}
@@ -228,6 +241,29 @@ export default function AccountTable({ accounts, onEdit }: AccountTableProps) {
                       >
                         {displayType}
                       </button>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {account.level === 2 && account.account_type && SUBCATEGORY_OPTIONS[account.account_type] ? (
+                      <Select
+                        value={account.parent_codigo || ''}
+                        onValueChange={(value: string | null) => value && onSubcategoryChange(account.account_id, value)}
+                      >
+                        <SelectTrigger className="w-full h-8 text-xs">
+                          <SelectValue placeholder="Asignar..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SUBCATEGORY_OPTIONS[account.account_type]!.map((opt: { codigo: string; label: string }) => (
+                            <SelectItem key={opt.codigo} value={opt.codigo}>
+                              {opt.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {account.parent_codigo ? allAccounts.find(a => a.cuenta_codigo === account.parent_codigo)?.nombre || account.parent_codigo : '—'}
+                      </span>
                     )}
                   </TableCell>
                   <TableCell>{account.level}</TableCell>

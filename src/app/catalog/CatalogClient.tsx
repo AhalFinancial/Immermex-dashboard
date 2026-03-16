@@ -71,6 +71,24 @@ export default function CatalogClient({ accounts, stats }: CatalogClientProps) {
     }
   }
 
+  const handleSubcategoryChange = async (accountId: number, parentCodigo: string) => {
+    const account = accounts.find(a => a.account_id === accountId)
+    if (!account) return
+
+    const result = await updateAccountMapping({
+      accountId,
+      accountType: account.account_type || 'Otro',
+      parentCodigo
+    })
+
+    if (result.success) {
+      router.refresh()
+    } else {
+      console.error('Failed to update subcategory:', result.error)
+      throw new Error(result.error)
+    }
+  }
+
   if (accounts.length === 0) {
     return (
       <div className="container mx-auto py-8">
@@ -120,7 +138,12 @@ export default function CatalogClient({ accounts, stats }: CatalogClientProps) {
       {viewMode === 'tree' ? (
         <AccountTree accounts={filteredAccounts} onEdit={handleEdit} />
       ) : (
-        <AccountTable accounts={filteredAccounts} onEdit={handleEdit} />
+        <AccountTable
+          accounts={filteredAccounts}
+          allAccounts={accounts}
+          onEdit={handleEdit}
+          onSubcategoryChange={handleSubcategoryChange}
+        />
       )}
     </div>
   )
