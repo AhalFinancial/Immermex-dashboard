@@ -10,29 +10,29 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 2 of 10 (Excel ETL Pipeline)
-Plan: 2 of 4 in current phase
+Plan: 3 of 4 in current phase
 Status: In Progress
-Last activity: 2026-03-16 — Completed plan 02-01 (Excel ETL Dependencies and Parsing Library)
+Last activity: 2026-03-16 — Completed plan 02-03 (Upload Page with Server Actions)
 
-Progress: [███░░░░░░░] 30%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: 5 minutes
-- Total execution time: 0.33 hours
+- Total plans completed: 5
+- Average duration: 5.4 minutes
+- Total execution time: 0.45 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
-| 02 | 2 | 10 min | 5 min |
+| 02 | 3 | 17 min | 5.7 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (6 min), 01-02 (4 min), 02-02 (2 min), 02-01 (8 min)
-- Trend: Variable (6m → 4m → 2m → 8m)
+- Last 5 plans: 01-02 (4 min), 02-02 (2 min), 02-01 (8 min), 02-03 (7 min)
+- Trend: Variable (4m → 2m → 8m → 7m)
 
 ## Accumulated Context
 
@@ -40,6 +40,11 @@ Progress: [███░░░░░░░] 30%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 02-03 (2026-03-16):**
+- Use 2-step Server Action flow: validateAndPreview returns parsed data, confirmAndLoad receives it back (stateless)
+- Implement state machine for upload flow: idle → validating → preview → confirming → success/error
+- Update database types to include RPC functions (load_batch_data, delete_batch_data, get_upload_history) and row_counts JSONB field
 
 **From 02-01 (2026-03-16):**
 - Install xlsx from CDN tarball (https://cdn.sheetjs.com/xlsx-latest/) to avoid stale npm v0.18.5 with CVEs
@@ -96,5 +101,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Completed 02-01-PLAN.md (Excel ETL Dependencies and Parsing Library)
-Resume file: .planning/phases/02-excel-etl-pipeline/02-01-SUMMARY.md
+Stopped at: Completed 02-03-PLAN.md (Upload Page with Server Actions)
+Resume file: .planning/phases/02-excel-etl-pipeline/02-03-SUMMARY.md
