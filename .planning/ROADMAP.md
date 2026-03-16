@@ -65,11 +65,11 @@ Plans:
 **Depends on**: Phase 2
 **Requirements**: CATL-01, CATL-02, CATL-03
 **Success Criteria** (what must be TRUE):
-  1. User can upload CSV seed file to populate chart of accounts mapping (cuenta → categoria financiera)
+  1. System automatically classifies Balanza accounts into financial categories (Activo/Pasivo/Capital/Ingreso/Costo/Gasto) during Excel upload using Mexican COA digit conventions (no CSV upload — accounts extracted directly from Balanza sheet data per user decision)
   2. System auto-populates dimension tables (dim_customer, dim_product, dim_family) from uploaded Excel data
-  3. System detects when uploaded trial balance contains GL accounts not in dim_account_mapping
-  4. System blocks uploads with unmapped accounts and shows clear error listing missing accounts
-  5. User can query trial balance and see financial categorization (Activo/Pasivo/Capital) applied correctly
+  3. System detects accounts with zero pattern match (non-digit first character) and blocks upload with clear error listing unrecognizable accounts
+  4. Accounts with low-confidence mappings (e.g., starting with 8/9/0) proceed with warning banner, not block (per user decision: upload blocks only on zero pattern match)
+  5. User can review and correct account classifications in Catalog page with tree and table views, inline editing, and flagged account filtering
 **Plans**: 3 plans
 
 Plans:
@@ -198,7 +198,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
