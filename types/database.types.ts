@@ -166,6 +166,10 @@ export interface Database {
           account_type: string | null
           is_leaf: boolean
           created_at: string
+          confidence: string
+          needs_review: boolean
+          user_corrected: boolean
+          modified_at: string
         }
         Insert: {
           account_id?: number
@@ -176,6 +180,10 @@ export interface Database {
           account_type?: string | null
           is_leaf?: boolean
           created_at?: string
+          confidence?: string
+          needs_review?: boolean
+          user_corrected?: boolean
+          modified_at?: string
         }
         Update: {
           account_id?: number
@@ -186,6 +194,10 @@ export interface Database {
           account_type?: string | null
           is_leaf?: boolean
           created_at?: string
+          confidence?: string
+          needs_review?: boolean
+          user_corrected?: boolean
+          modified_at?: string
         }
       }
       dim_family: {
@@ -494,6 +506,44 @@ export interface Database {
           row_counts: Json
           file_name: string
         }[]
+      }
+      classify_and_upsert_accounts: {
+        Args: {
+          p_balanza_rows: Json
+        }
+        Returns: Json
+      }
+      upsert_dimension_entities: {
+        Args: {
+          p_customers: Json
+          p_products: Json
+          p_families: Json
+        }
+        Returns: Json
+      }
+      get_account_catalog: {
+        Args: Record<string, never>
+        Returns: {
+          account_id: number
+          cuenta_codigo: string
+          nombre: string
+          parent_codigo: string | null
+          level: number
+          account_type: string | null
+          is_leaf: boolean
+          confidence: string
+          needs_review: boolean
+          user_corrected: boolean
+          modified_at: string
+        }[]
+      }
+      update_account_mapping: {
+        Args: {
+          p_account_id: number
+          p_account_type: string
+          p_parent_codigo?: string
+        }
+        Returns: Json
       }
     }
     Enums: {
