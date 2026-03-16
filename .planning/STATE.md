@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 4 of 10 (Budget & External Data)
-Plan: 1 of 3 completed (04-01-PLAN.md)
+Plan: 2 of 3 completed (04-02-PLAN.md)
 Status: In progress
-Last activity: 2026-03-16 — Completed 04-01: Budget & External Data Tables
+Last activity: 2026-03-16 — Completed 04-02: Budget Loading Script
 
-Progress: [█████░░░░░] 50%
+Progress: [██████░░░░] 67%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
-- Average duration: 13.7 minutes
-- Total execution time: 2.25 hours
+- Total plans completed: 11
+- Average duration: 12.5 minutes
+- Total execution time: 2.33 hours
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [█████░░░░░] 50%
 | 01 | 2 | 10 min | 5 min |
 | 02 | 4 | 17.25 min | 4.3 min |
 | 03 | 3 | 104.7 min | 34.9 min |
-| 04 | 1 | 4 min | 4 min |
+| 04 | 2 | 8 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (5.7 min), 03-02 (9 min), 03-03 (90 min), 04-01 (4 min)
-- Trend: 04-01 returned to normal velocity after 03-03's extensive debugging session
+- Last 5 plans: 03-02 (9 min), 03-03 (90 min), 04-01 (4 min), 04-02 (4 min)
+- Trend: Phase 4 maintaining fast velocity (4 min average)
 
 ## Accumulated Context
 
@@ -42,6 +42,13 @@ Progress: [█████░░░░░] 50%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 04-02 (2026-03-16):**
+- Parse month headers to auto-detect budget year from Excel date values (not hardcoded to 2026)
+- Query dim_period table and cache period_id lookups in Map for performance
+- Use METRIC_MAP to normalize Spanish metric names to snake_case for database consistency
+- Support any year columns in Meta Ventas sheet (not limited to 2026)
+- Set customer_id to null in sales_targets (matching will be done by RPC or left null)
 
 **From 03-03 (2026-03-16):**
 - 3-segment account code format: AAA-BBB-CCC where 000 segments determine hierarchy level
@@ -135,9 +142,9 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Completed 04-01-PLAN.md (Budget & External Data Tables)
-Next action: Execute 04-02-PLAN.md (Budget Loading Script)
-Resume file: .planning/phases/04-budget-external-data/04-02-PLAN.md
+Stopped at: Completed 04-02-PLAN.md (Budget Loading Script)
+Next action: Execute 04-03-PLAN.md (External Data Cron & UI) - Note: 04-03 already executed, verify completion
+Resume file: .planning/phases/04-budget-external-data/04-03-PLAN.md
 
 ## Phase Completion Notes
 
