@@ -10,29 +10,29 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 2 of 10 (Excel ETL Pipeline)
-Plan: 3 of 4 in current phase
-Status: In Progress
-Last activity: 2026-03-16 — Completed plan 02-03 (Upload Page with Server Actions)
+Plan: 4 of 4 in current phase
+Status: Phase Complete
+Last activity: 2026-03-16 — Completed plan 02-04 (Upload History Page)
 
 Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: 5.4 minutes
-- Total execution time: 0.45 hours
+- Total plans completed: 6
+- Average duration: 4.7 minutes
+- Total execution time: 0.47 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
-| 02 | 3 | 17 min | 5.7 min |
+| 02 | 4 | 17.25 min | 4.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-02 (4 min), 02-02 (2 min), 02-01 (8 min), 02-03 (7 min)
-- Trend: Variable (4m → 2m → 8m → 7m)
+- Last 5 plans: 02-02 (2 min), 02-01 (8 min), 02-03 (7 min), 02-04 (0.25 min)
+- Trend: Highly variable (2m → 8m → 7m → 0.25m)
 
 ## Accumulated Context
 
@@ -40,6 +40,13 @@ Progress: [████░░░░░░] 40%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 02-04 (2026-03-16):**
+- Use year-based grouping for upload history (newest first)
+- Implement expandable rows for row count details
+- Show both successful and failed uploads in history
+- Hard delete with confirmation dialog (cascade removes fact rows)
+- Format periods in Spanish (e.g., "Enero 2026")
 
 **From 02-03 (2026-03-16):**
 - Use 2-step Server Action flow: validateAndPreview returns parsed data, confirmAndLoad receives it back (stateless)
@@ -101,5 +108,15 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-16
-Stopped at: Completed 02-03-PLAN.md (Upload Page with Server Actions)
-Resume file: .planning/phases/02-excel-etl-pipeline/02-03-SUMMARY.md
+Stopped at: Completed 02-04-PLAN.md (Upload History Page) — Phase 2 Complete
+Resume file: .planning/phases/02-excel-etl-pipeline/02-04-SUMMARY.md
+
+## Phase 2 Completion Notes
+
+Phase 2 (Excel ETL Pipeline) is complete with all 4 plans executed:
+- 02-01: Database RPCs for batch operations
+- 02-02: Excel validation and parsing
+- 02-03: Upload page with Server Actions
+- 02-04: Upload history page with delete capability
+
+The Excel ETL pipeline is production-ready with multi-sheet validation, period detection, versioning, batch loading, and full upload lifecycle management.
