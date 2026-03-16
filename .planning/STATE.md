@@ -5,34 +5,34 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 1 - Foundation & Database Schema
+**Current focus:** Phase 2 - Excel ETL Pipeline
 
 ## Current Position
 
 Phase: 2 of 10 (Excel ETL Pipeline)
-Plan: 3 of 4 in current phase
+Plan: 2 of 4 in current phase
 Status: In Progress
-Last activity: 2026-03-15 — Completed plan 02-02 (Batch Loading RPC Functions)
+Last activity: 2026-03-16 — Completed plan 02-01 (Excel ETL Dependencies and Parsing Library)
 
-Progress: [██░░░░░░░░] 20%
+Progress: [███░░░░░░░] 30%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: 4 minutes
-- Total execution time: 0.20 hours
+- Total plans completed: 4
+- Average duration: 5 minutes
+- Total execution time: 0.33 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | 10 min | 5 min |
-| 02 | 1 | 2 min | 2 min |
+| 02 | 2 | 10 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (6 min), 01-02 (4 min), 02-02 (2 min)
-- Trend: Improving (6m → 4m → 2m)
+- Last 5 plans: 01-01 (6 min), 01-02 (4 min), 02-02 (2 min), 02-01 (8 min)
+- Trend: Variable (6m → 4m → 2m → 8m)
 
 ## Accumulated Context
 
@@ -40,6 +40,12 @@ Progress: [██░░░░░░░░] 20%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 02-01 (2026-03-16):**
+- Install xlsx from CDN tarball (https://cdn.sheetjs.com/xlsx-latest/) to avoid stale npm v0.18.5 with CVEs
+- Use position-based column mapping for all 4 Excel sheets (handles duplicate headers robustly)
+- Implement all-or-nothing validation: if any sheet fails, entire workbook rejected
+- Fixed shadcn/ui CSS initialization (removed invalid @imports and @apply directives)
 
 **From 02-02 (2026-03-15):**
 - Use FOR UPDATE row lock to prevent concurrent version increment race conditions
@@ -89,6 +95,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-15
-Stopped at: Completed 02-02-PLAN.md (Batch Loading RPC Functions)
-Resume file: .planning/phases/02-excel-etl-pipeline/02-02-SUMMARY.md
+Last session: 2026-03-16
+Stopped at: Completed 02-01-PLAN.md (Excel ETL Dependencies and Parsing Library)
+Resume file: .planning/phases/02-excel-etl-pipeline/02-01-SUMMARY.md
