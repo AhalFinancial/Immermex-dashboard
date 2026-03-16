@@ -26,6 +26,7 @@ export interface Database {
           status: 'pending' | 'processing' | 'completed' | 'failed'
           error_message: string | null
           metadata: Json | null
+          row_counts: Json | null
           completed_at: string | null
         }
         Insert: {
@@ -37,6 +38,7 @@ export interface Database {
           status?: 'pending' | 'processing' | 'completed' | 'failed'
           error_message?: string | null
           metadata?: Json | null
+          row_counts?: Json | null
           completed_at?: string | null
         }
         Update: {
@@ -48,6 +50,7 @@ export interface Database {
           status?: 'pending' | 'processing' | 'completed' | 'failed'
           error_message?: string | null
           metadata?: Json | null
+          row_counts?: Json | null
           completed_at?: string | null
         }
       }
@@ -459,7 +462,37 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      load_batch_data: {
+        Args: {
+          p_batch_key: string
+          p_period_year: number
+          p_period_month: number
+          p_file_name: string
+          p_balanza_rows: Json
+          p_ventas_rows: Json
+          p_inv_planta_rows: Json
+          p_inv_fiscal_rows: Json
+        }
+        Returns: Json
+      }
+      delete_batch_data: {
+        Args: {
+          p_batch_id: number
+        }
+        Returns: Json
+      }
+      get_upload_history: {
+        Args: Record<string, never>
+        Returns: {
+          batch_id: number
+          batch_key: string
+          version: number
+          file_name: string
+          uploaded_at: string
+          status: string
+          row_counts: Json
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
