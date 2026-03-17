@@ -1,0 +1,207 @@
+'use client'
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import type { MonthlyMetric } from '@/lib/sales/types'
+import { CHART_COLORS } from '@/lib/charts/colors'
+import {
+  formatCurrency,
+  formatWeight,
+  formatPercentage,
+  formatNumber,
+  getSpanishMonthName,
+} from '@/lib/charts/formatters'
+
+interface ComparisonTableProps {
+  data: MonthlyMetric[]
+  valueUnit: 'currency' | 'weight' | 'percentage' | 'number'
+  showYTDTotal?: boolean
+}
+
+export function ComparisonTable({
+  data,
+  valueUnit,
+  showYTDTotal = true,
+}: ComparisonTableProps) {
+  // Format value based on unit type
+  const formatValue = (value: number | null) => {
+    if (value === null) return '—'
+    if (valueUnit === 'currency') return formatCurrency(value)
+    if (valueUnit === 'weight') return formatWeight(value)
+    if (valueUnit === 'percentage') return formatPercentage(value)
+    return formatNumber(value)
+  }
+
+  // Calculate delta (absolute and percentage)
+  const calculateDelta = (actual: number, reference: number | null) => {
+    if (reference === null) return { absolute: null, percent: null }
+    const absolute = actual - reference
+    const percent = reference !== 0 ? (absolute / reference) * 100 : 0
+    return { absolute, percent }
+  }
+
+  // Determine delta color
+  const getDeltaColor = (value: number | null) => {
+    if (value === null) return CHART_COLORS.neutral
+    return value >= 0 ? CHART_COLORS.positive : CHART_COLORS.negative
+  }
+
+  // Calculate YTD totals
+  const ytdTotals = showYTDTotal
+    ? {
+        actual: data.reduce((sum, item) => sum + item.actual, 0),
+        budget: data.every((item) => item.budget !== null)
+          ? data.reduce((sum, item) => sum + (item.budget || 0), 0)
+          : null,
+        prior_year: data.every((item) => item.prior_year !== null)
+          ? data.reduce((sum, item) => sum + (item.prior_year || 0), 0)
+          : null,
+      }
+    : null
+
+  return (
+    <div className="mb-8 overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Mes</TableHead>
+            <TableHead className="text-right">Actual</TableHead>
+            <TableHead className="text-right">Presupuesto</TableHead>
+            <TableHead className="text-right">Delta Ppto</TableHead>
+            <TableHead className="text-right">% Ppto</TableHead>
+            <TableHead className="text-right">Año Anterior</TableHead>
+            <TableHead className="text-right">Delta YoY</TableHead>
+            <TableHead className="text-right">% YoY</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.map((item) => {
+            const budgetDelta = calculateDelta(item.actual, item.budget)
+            const yoyDelta = calculateDelta(item.actual, item.prior_year)
+
+            return (
+              <TableRow key={item.month}>
+                <TableCell className="font-medium">
+                  {getSpanishMonthName(item.month)}
+                </TableCell>
+                <TableCell className="text-right">
+                  {formatValue(item.actual)}
+                </TableCell>
+                <TableCell className="text-right">
+                  {formatValue(item.budget)}
+                </TableCell>
+                <TableCell
+                  className="text-right"
+                  style={{ color: getDeltaColor(budgetDelta.absolute) }}
+                >
+                  {budgetDelta.absolute !== null ? formatValue(budgetDelta.absolute) : '—'}
+                </TableCell>
+                <TableCell
+                  className="text-right"
+                  style={{ color: getDeltaColor(budgetDelta.percent) }}
+                >
+                  {budgetDelta.percent !== null ? formatPercentage(budgetDelta.percent) : '—'}
+                </TableCell>
+                <TableCell className="text-right">
+                  {formatValue(item.prior_year)}
+                </TableCell>
+                <TableCell
+                  className="text-right"
+                  style={{ color: getDeltaColor(yoyDelta.absolute) }}
+                >
+                  {yoyDelta.absolute !== null ? formatValue(yoyDelta.absolute) : '—'}
+                </TableCell>
+                <TableCell
+                  className="text-right"
+                  style={{ color: getDeltaColor(yoyDelta.percent) }}
+                >
+                  {yoyDelta.percent !== null ? formatPercentage(yoyDelta.percent) : '—'}
+                </TableCell>
+              </TableRow>
+            )
+          })}
+          {ytdTotals && (
+            <TableRow className="font-bold border-t-2">
+              <TableCell>Total YTD</TableCell>
+              <TableCell className="text-right">
+                {formatValue(ytdTotals.actual)}
+              </TableCell>
+              <TableCell className="text-right">
+                {formatValue(ytdTotals.budget)}
+              </TableCell>
+              <TableCell
+                className="text-right"
+                style={{
+                  color: getDeltaColor(
+                    ytdTotals.budget !== null
+                      ? ytdTotals.actual - ytdTotals.budget
+                      : null
+                  ),
+                }}
+              >
+                {ytdTotals.budget !== null
+                  ? formatValue(ytdTotals.actual - ytdTotals.budget)
+                  : '—'}
+              </TableCell>
+              <TableCell
+                className="text-right"
+                style={{
+                  color: getDeltaColor(
+                    ytdTotals.budget !== null && ytdTotals.budget !== 0
+                      ? ((ytdTotals.actual - ytdTotals.budget) / ytdTotals.budget) * 100
+                      : null
+                  ),
+                }}
+              >
+                {ytdTotals.budget !== null && ytdTotals.budget !== 0
+                  ? formatPercentage(
+                      ((ytdTotals.actual - ytdTotals.budget) / ytdTotals.budget) * 100
+                    )
+                  : '—'}
+              </TableCell>
+              <TableCell className="text-right">
+                {formatValue(ytdTotals.prior_year)}
+              </TableCell>
+              <TableCell
+                className="text-right"
+                style={{
+                  color: getDeltaColor(
+                    ytdTotals.prior_year !== null
+                      ? ytdTotals.actual - ytdTotals.prior_year
+                      : null
+                  ),
+                }}
+              >
+                {ytdTotals.prior_year !== null
+                  ? formatValue(ytdTotals.actual - ytdTotals.prior_year)
+                  : '—'}
+              </TableCell>
+              <TableCell
+                className="text-right"
+                style={{
+                  color: getDeltaColor(
+                    ytdTotals.prior_year !== null && ytdTotals.prior_year !== 0
+                      ? ((ytdTotals.actual - ytdTotals.prior_year) / ytdTotals.prior_year) * 100
+                      : null
+                  ),
+                }}
+              >
+                {ytdTotals.prior_year !== null && ytdTotals.prior_year !== 0
+                  ? formatPercentage(
+                      ((ytdTotals.actual - ytdTotals.prior_year) / ytdTotals.prior_year) * 100
+                    )
+                  : '—'}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
