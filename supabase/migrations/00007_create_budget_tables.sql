@@ -66,10 +66,10 @@ DECLARE
   v_targets_count INTEGER;
 BEGIN
   -- 1. Hard delete all existing budget_metrics rows (like Phase 2 pattern)
-  DELETE FROM budget_metrics;
+  DELETE FROM budget_metrics WHERE true;
 
   -- 2. Hard delete all existing sales_targets rows
-  DELETE FROM sales_targets;
+  DELETE FROM sales_targets WHERE true;
 
   -- 3. Insert new budget_metrics rows from JSONB array
   INSERT INTO budget_metrics (period_id, scenario, metric_name, metric_value)

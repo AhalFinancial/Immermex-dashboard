@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander'
-import { parseBudgetFileAsync } from './lib/budget-parser.js'
+import { parseBudgetFileAsync, setDryRun } from './lib/budget-parser.js'
 import { createDbClient } from './lib/db-client.js'
 
 const program = new Command()
@@ -19,6 +19,7 @@ async function main() {
   try {
     // Step 1: Parse budget file
     console.log(`Parsing budget file: ${options.file}`)
+    if (options.dryRun) setDryRun(true)
     const year = options.year ? parseInt(options.year) : undefined
     const { scenarios, targets, summary } = await parseBudgetFileAsync(options.file, year)
 

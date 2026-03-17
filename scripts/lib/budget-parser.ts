@@ -12,11 +12,20 @@ const METRIC_MAP: Record<string, string> = {
   'Margen bruto': 'margen_bruto',
   'Gastos Operativos': 'gastos_operativos',
   'Utilidad Operativa': 'utilidad_operativa',
+  'Margen operativo': 'margen_operativo',
   'Gastos Financieros': 'gastos_financieros',
   'Utilidad antes de impuestos': 'utilidad_antes_impuestos',
+  'Margen ant. de imp.': 'margen_antes_impuestos',
   'Impuestos': 'impuestos',
   'Utilidad neta': 'utilidad_neta',
+  'Margen neto': 'margen_neto',
 }
+
+// Rows that appear before the actual metrics (summary/strategy headers) — skip silently
+const SKIP_ROWS = new Set([
+  'Margen', '2024', '2025', 'Concepto',
+])
+const SKIP_PATTERNS = [/^Total\s/, /^Estrategia\s/]
 
 interface BudgetRow {
   period_id: number
@@ -45,8 +54,16 @@ interface ParseResult {
 
 // Cache for period_id lookups
 let periodCache: Map<string, number> | null = null
+let dryRunMode = false
+
+export function setDryRun(v: boolean) { dryRunMode = v }
 
 async function getPeriodId(year: number, month: number): Promise<number> {
+  if (dryRunMode) {
+    // In dry-run, use a placeholder period_id (year*100+month) to avoid DB dependency
+    return year * 100 + month
+  }
+
   if (!periodCache) {
     periodCache = new Map()
     const supabase = createDbClient()
@@ -146,6 +163,7 @@ async function parseScenarioSheet(
 
   const budgetRows: BudgetRow[] = []
   const metrics = new Set<string>()
+  let pastPnL = false
 
   // Process metric rows (starting after header)
   for (let i = headerRowIndex + 1; i < rawData.length; i++) {
@@ -155,10 +173,23 @@ async function parseScenarioSheet(
     const metricNameRaw = row[0]
     if (!metricNameRaw || typeof metricNameRaw !== 'string') continue
 
-    const metricName = METRIC_MAP[metricNameRaw.trim()]
+    const trimmed = metricNameRaw.trim()
+    // Skip known non-metric rows silently
+    if (SKIP_ROWS.has(trimmed) || SKIP_PATTERNS.some(p => p.test(trimmed))) continue
+
+    const metricName = METRIC_MAP[trimmed]
     if (!metricName) {
-      console.warn(`Unrecognized metric name: "${metricNameRaw}" - skipping`)
+      // Only warn for rows that look like they might be metrics (not cash flow/investment/financing detail rows)
+      // Suppress warnings for rows after the P&L section ends (after Utilidad neta / Margen neto)
+      if (!pastPnL) {
+        console.warn(`Unrecognized metric name: "${trimmed}" - skipping`)
+      }
       continue
+    }
+
+    // Track if we've passed the last P&L metric
+    if (metricName === 'utilidad_neta' || metricName === 'margen_neto') {
+      pastPnL = true
     }
 
     metrics.add(metricName)
@@ -199,16 +230,27 @@ async function parseMetaVentasSheet(sheet: XLSX.WorkSheet): Promise<SalesTargetR
 
   const targets: SalesTargetRow[] = []
 
-  // Identify year columns (columns with 4-digit year numbers)
+  // Identify year columns (columns with year numbers — supports 2-digit (18,19,20) and 4-digit (2018,2026))
   const yearColumns: { colIndex: number; year: number }[] = []
   for (let col = 0; col < headerRow.length; col++) {
     const cell = headerRow[col]
-    if (typeof cell === 'number' && cell >= 2018 && cell <= 2030) {
-      yearColumns.push({ colIndex: col, year: cell })
+    if (typeof cell === 'number') {
+      if (cell >= 2018 && cell <= 2030) {
+        yearColumns.push({ colIndex: col, year: cell })
+      } else if (cell >= 18 && cell <= 30) {
+        // 2-digit year: 18 -> 2018, 26 -> 2026
+        yearColumns.push({ colIndex: col, year: 2000 + cell })
+      }
     } else if (typeof cell === 'string') {
-      const match = cell.match(/^(20[0-9]{2})$/)
-      if (match) {
-        yearColumns.push({ colIndex: col, year: parseInt(match[1]) })
+      const match4 = cell.match(/^(20[0-9]{2})$/)
+      if (match4) {
+        yearColumns.push({ colIndex: col, year: parseInt(match4[1]) })
+        continue
+      }
+      const match2 = cell.match(/^([0-9]{2})$/)
+      if (match2) {
+        const yr = parseInt(match2[1])
+        if (yr >= 18 && yr <= 30) yearColumns.push({ colIndex: col, year: 2000 + yr })
       }
     }
   }
