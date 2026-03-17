@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 4 - Budget & External Data
+**Current focus:** Phase 5 - Overview Dashboard
 
 ## Current Position
 
-Phase: 4 of 10 (Budget & External Data)
-Plan: 3 of 3 completed (04-03-PLAN.md)
-Status: Phase complete
-Last activity: 2026-03-17 — Completed 04-03: External Data Cron & UI
+Phase: 5 of 10 (Overview Dashboard)
+Plan: 1 of 3 completed (05-01-PLAN.md)
+Status: In progress
+Last activity: 2026-03-16 — Completed 05-01: KPI Calculation Engine
 
-Progress: [████████░░] 100%
+Progress: [████████░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
-- Average duration: 11.75 minutes
-- Total execution time: 2.41 hours
+- Total plans completed: 13
+- Average duration: 11.31 minutes
+- Total execution time: 2.48 hours
 
 **By Phase:**
 
@@ -31,12 +31,14 @@ Progress: [████████░░] 100%
 | 02 | 4 | 17.25 min | 4.3 min |
 | 03 | 3 | 104.7 min | 34.9 min |
 | 04 | 3 | 13 min | 4.3 min |
+| 05 | 1 | 4 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-03 (90 min), 04-01 (4 min), 04-02 (4 min), 04-03 (5 min)
-- Trend: Phase 4 complete with consistent fast velocity (4.3 min average)
+- Last 5 plans: 04-01 (4 min), 04-02 (4 min), 04-03 (5 min), 05-01 (4 min)
+- Trend: Phase 5 started with fast velocity (4 min for KPI engine)
 
 | Phase 04 P03 | 5 min | 3 tasks | 7 files |
+| Phase 05 P01 | 4 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -44,6 +46,13 @@ Progress: [████████░░] 100%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 05-01 (2026-03-16):**
+- Use manufacturing-sector benchmarks as default traffic light thresholds (25% gross margin, 1.5 liquidity, 0.5 debt ratio)
+- Support both budget-relative and absolute threshold KPIs in getTrafficLight function
+- Implement target-based direction for inventory KPI (variance in both directions is bad)
+- Exception-based insight generation: only yellow/red KPIs produce Spanish narratives
+- Fetch prior year data conditionally (null if unavailable) for graceful handling of first-year operation
 
 **From 04-03 (2026-03-17):**
 - Use separate railway-cron/ directory for cron service with its own package.json (isolated from main app)
@@ -151,9 +160,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-17
-Stopped at: Completed 04-03-PLAN.md (External Data Cron & UI)
-Next action: Phase 4 complete - ready to plan Phase 5
+Last session: 2026-03-16
+Stopped at: Completed 05-01-PLAN.md (KPI Calculation Engine)
+Next action: Execute 05-02-PLAN.md (Dashboard UI)
 Resume file: None
 
 ## Phase Completion Notes
