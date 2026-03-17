@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 5 complete — ready for Phase 6
+**Current focus:** Phase 6 in progress — Sales & Profitability Analysis
 
 ## Current Position
 
-Phase: 5 of 10 (Overview Dashboard) — COMPLETE
-Plan: 3 of 3 completed (05-03: User verification)
-Status: Complete
-Last activity: 2026-03-17 — Phase 5 verified and approved by user
+Phase: 6 of 10 (Sales & Profitability Analysis)
+Plan: 1 of 3 completed (06-01: Sales Data Layer)
+Status: In Progress
+Last activity: 2026-03-17 — Completed 06-01 (data infrastructure)
 
-Progress: [██████████] 100%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
-- Average duration: 10.64 minutes
-- Total execution time: 2.56 hours
+- Total plans completed: 16
+- Average duration: 10.56 minutes
+- Total execution time: 2.81 hours
 
 **By Phase:**
 
@@ -32,14 +32,15 @@ Progress: [██████████] 100%
 | 03 | 3 | 104.7 min | 34.9 min |
 | 04 | 3 | 13 min | 4.3 min |
 | 05 | 3 | 7 min | 2.3 min |
+| 06 | 1 | 5 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-02 (4 min), 04-03 (5 min), 05-01 (4 min), 05-02 (3 min)
-- Trend: Phase 5 maintaining fast velocity (3.5 min average)
+- Last 5 plans: 04-03 (5 min), 05-01 (4 min), 05-02 (3 min), 05-03 (N/A), 06-01 (5 min)
+- Trend: Maintaining fast velocity (avg 4.25 min for last 4 measured plans)
 
-| Phase 04 P03 | 5 min | 3 tasks | 7 files |
 | Phase 05 P01 | 4 min | 2 tasks | 5 files |
-| Phase 05 P02 | 3 | 2 tasks | 7 files |
+| Phase 05 P02 | 3 min | 2 tasks | 7 files |
+| Phase 06 P01 | 5 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -47,6 +48,13 @@ Progress: [██████████] 100%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 06-01 (2026-03-17):**
+- Budget metric mapping for sales analysis: toneladas_vendidas (sales ton), ventas_mxn (revenue), utilidad_bruta (gross profit), precio_material (unit price)
+- EBITDA computed as Operating Income (depreciation not tracked separately in chart of accounts)
+- All sales queries use pagination helpers to handle Supabase 1000-row limit (full-year queries exceed limit)
+- Chart colors centralized in CHART_COLORS constant (actual=blue, budget=green, prior_year=slate)
+- Monthly P&L computed as delta between current and prior month cumulative YTD trial balance
 
 **From 05-03 (2026-03-17):**
 - Unit Economics replaces Precio Promedio/kg as 5th KPI card (3 sub-values: Precio/kg, Costo/kg, Utilidad/kg)
@@ -180,8 +188,8 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-17
-Stopped at: Phase 5 complete — all 3 plans executed and verified
-Next action: Plan Phase 6 (Sales & Profitability Analysis)
+Stopped at: Completed 06-01-PLAN.md (Sales Data Layer)
+Next action: Execute 06-02 (Sales Overview Charts)
 Resume file: None
 
 ## Phase Completion Notes
