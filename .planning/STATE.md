@@ -5,21 +5,21 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 5 - Overview Dashboard
+**Current focus:** Phase 5 complete — ready for Phase 6
 
 ## Current Position
 
-Phase: 5 of 10 (Overview Dashboard)
-Plan: 2 of 3 completed (05-02-PLAN.md)
-Status: In progress
-Last activity: 2026-03-17 — Completed 05-02: Dashboard UI
+Phase: 5 of 10 (Overview Dashboard) — COMPLETE
+Plan: 3 of 3 completed (05-03: User verification)
+Status: Complete
+Last activity: 2026-03-17 — Phase 5 verified and approved by user
 
-Progress: [████████░░] 67%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
+- Total plans completed: 15
 - Average duration: 10.64 minutes
 - Total execution time: 2.56 hours
 
@@ -31,7 +31,7 @@ Progress: [████████░░] 67%
 | 02 | 4 | 17.25 min | 4.3 min |
 | 03 | 3 | 104.7 min | 34.9 min |
 | 04 | 3 | 13 min | 4.3 min |
-| 05 | 2 | 7 min | 3.5 min |
+| 05 | 3 | 7 min | 2.3 min |
 
 **Recent Trend:**
 - Last 5 plans: 04-02 (4 min), 04-03 (5 min), 05-01 (4 min), 05-02 (3 min)
@@ -47,6 +47,15 @@ Progress: [████████░░] 67%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 05-03 (2026-03-17):**
+- Unit Economics replaces Precio Promedio/kg as 5th KPI card (3 sub-values: Precio/kg, Costo/kg, Utilidad/kg)
+- Inventory card shows Planta + Fiscal breakdown in TON (converted from KGS)
+- Monthly P&L computed as delta between current and prior month trial balance (TB is cumulative YTD)
+- Costo/kg derived as Precio/kg minus Utilidad/kg for consistency
+- Supabase queries must paginate in 1000-row pages (.range() does NOT override default limit)
+- Account ranges: current assets 102-131, current liabilities 200, total liabilities 200-299
+- Cross-segment parent detection: X00-000-000 is parent of X01..X99 accounts
 
 **From 05-02 (2026-03-17):**
 - Default scenario to 'Optimista' instead of 'Base' per user preference
@@ -171,8 +180,8 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-17
-Stopped at: Completed 05-02-PLAN.md (Dashboard UI)
-Next action: Execute 05-03-PLAN.md
+Stopped at: Phase 5 complete — all 3 plans executed and verified
+Next action: Plan Phase 6 (Sales & Profitability Analysis)
 Resume file: None
 
 ## Phase Completion Notes
@@ -198,3 +207,11 @@ Complete with all 3 plans executed:
 - 04-03: Railway cron service for Banxico FIX USD/MXN and FRED Brent/Gas fetching with navbar indicators
 
 Budget data can now be uploaded via script, and external data (exchange rates, commodity prices) is automatically fetched and displayed in navbar. Graceful degradation throughout (exit 0 on failure, show nothing in UI when unavailable). Railway deployment pending user setup.
+
+### Phase 5 (Overview Dashboard)
+Complete with all 3 plans executed:
+- 05-01: KPI calculation engine (types, thresholds, calculations, data fetching, insights)
+- 05-02: Dashboard UI (KPI cards, grid layout, period/scenario/view selectors, insights section)
+- 05-03: Visual verification — user approved after extensive iterative bug fixing
+
+Key fixes during verification: paginated Supabase queries (1000-row limit), monthly P&L delta from cumulative YTD trial balance, cross-segment parent detection in sumAccountRange, Unit Economics card replacing Precio Promedio/kg, inventory split into Planta/Fiscal in TON. Historical balanza data loaded (2023-2026, 66K rows) enabling YoY comparisons.
