@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 6 of 10 (Sales & Profitability Analysis)
-Plan: 1 of 3 completed (06-01: Sales Data Layer)
+Plan: 2 of 3 completed (06-02: Sales Page UI)
 Status: In Progress
-Last activity: 2026-03-17 — Completed 06-01 (data infrastructure)
+Last activity: 2026-03-17 — Completed 06-02 (sales & profitability analysis page)
 
-Progress: [███░░░░░░░] 33%
+Progress: [██████░░░░] 67%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
-- Average duration: 10.56 minutes
-- Total execution time: 2.81 hours
+- Total plans completed: 17
+- Average duration: 9.88 minutes
+- Total execution time: 2.95 hours
 
 **By Phase:**
 
@@ -32,15 +32,15 @@ Progress: [███░░░░░░░] 33%
 | 03 | 3 | 104.7 min | 34.9 min |
 | 04 | 3 | 13 min | 4.3 min |
 | 05 | 3 | 7 min | 2.3 min |
-| 06 | 1 | 5 min | 5 min |
+| 06 | 2 | 13 min | 6.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-03 (5 min), 05-01 (4 min), 05-02 (3 min), 05-03 (N/A), 06-01 (5 min)
-- Trend: Maintaining fast velocity (avg 4.25 min for last 4 measured plans)
+- Last 5 plans: 05-01 (4 min), 05-02 (3 min), 05-03 (N/A), 06-01 (5 min), 06-02 (8 min)
+- Trend: Slight increase due to UI complexity (06-02 was 11 components + page)
 
-| Phase 05 P01 | 4 min | 2 tasks | 5 files |
 | Phase 05 P02 | 3 min | 2 tasks | 7 files |
 | Phase 06 P01 | 5 min | 2 tasks | 7 files |
+| Phase 06 P02 | 8 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -48,6 +48,12 @@ Progress: [███░░░░░░░] 33%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 06-02 (2026-03-17):**
+- Section ordering follows LOCKED decision: Ventas TON, Ventas MXN, Precio/kg, Utilidad Bruta, Margenes, Resultado Financiero
+- YTD view computes cumulative totals for absolute metrics (ventas_ton, ventas_mxn, gross_profit, financial_result) while keeping margins as period values
+- ComparisonTable includes YTD Total row by default (shows aggregate deltas and percentages)
+- Made selectors route-aware using usePathname() for reusability across /dashboard and /sales
 
 **From 06-01 (2026-03-17):**
 - Budget metric mapping for sales analysis: toneladas_vendidas (sales ton), ventas_mxn (revenue), utilidad_bruta (gross profit), precio_material (unit price)
@@ -188,8 +194,8 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-17
-Stopped at: Completed 06-01-PLAN.md (Sales Data Layer)
-Next action: Execute 06-02 (Sales Overview Charts)
+Stopped at: Completed 06-02-PLAN.md (Sales & Profitability Analysis Page)
+Next action: Execute 06-03 (if exists) or move to Phase 7
 Resume file: None
 
 ## Phase Completion Notes
