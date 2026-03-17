@@ -9,7 +9,7 @@ const KPI_TRANSLATIONS: Record<KPIKey, string> = {
   ventas_mxn: 'Las ventas en pesos',
   utilidad_bruta: 'La utilidad bruta',
   margen_bruto_pct: 'El margen bruto',
-  precio_promedio_kg: 'El precio promedio por kilogramo',
+  unit_economics: 'Los unit economics',
   liquidez: 'La razón de liquidez',
   razon_endeudamiento: 'La razón de endeudamiento',
   inventario_total: 'El inventario total',

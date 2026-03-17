@@ -1,16 +1,18 @@
 import Link from 'next/link'
-import { fetchAvailablePeriods, fetchPriorYearPeriodId, fetchDashboardData } from '@/lib/kpi/data-fetching'
+import { fetchAvailablePeriods, fetchPriorYearPeriodId, fetchDashboardData, fetchDashboardDataYTD } from '@/lib/kpi/data-fetching'
 import { calculateAllKPIs } from '@/lib/kpi/calculations'
 import { generateInsights } from '@/lib/kpi/insights'
 import { KPIGrid } from './components/KPIGrid'
 import { NarrativeInsights } from './components/NarrativeInsights'
 import { PeriodSelector } from './components/PeriodSelector'
 import { ScenarioSelector } from './components/ScenarioSelector'
+import { ViewToggle } from './components/ViewToggle'
 
 interface DashboardPageProps {
   searchParams: Promise<{
     period?: string
     scenario?: string
+    view?: string
   }>
 }
 
@@ -19,6 +21,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const params = await searchParams
   const periodParam = params.period
   const scenario = params.scenario || 'Optimista' // Default to Optimista per user decision
+  const view = params.view || 'mensual'
 
   try {
     // Fetch available periods
@@ -56,12 +59,22 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     // Fetch prior year period ID
     const priorYearPeriodId = await fetchPriorYearPeriodId(year, month)
 
-    // Fetch all dashboard data
-    const dashboardData = await fetchDashboardData({
-      periodId: period_id,
-      scenario,
-      priorYearPeriodId,
-    })
+    // Fetch dashboard data based on view mode
+    const dashboardData = view === 'ytd'
+      ? await fetchDashboardDataYTD({
+          periodId: period_id,
+          year,
+          month,
+          scenario,
+          priorYearPeriodId,
+        })
+      : await fetchDashboardData({
+          periodId: period_id,
+          year,
+          month,
+          scenario,
+          priorYearPeriodId,
+        })
 
     // Calculate KPIs
     const kpis = calculateAllKPIs(dashboardData)
@@ -74,6 +87,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold">Overview</h1>
           <div className="flex items-center gap-4">
+            <ViewToggle current={view} />
             <PeriodSelector
               periods={availablePeriods}
               current={`${year}-${month}`}

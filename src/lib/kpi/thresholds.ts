@@ -48,15 +48,15 @@ export const KPI_CONFIGS: Record<KPIKey, KPIConfig> = {
       red: { max: 20 }, // <20%
     },
   },
-  precio_promedio_kg: {
-    key: 'precio_promedio_kg',
-    name: 'Precio Promedio/kg',
+  unit_economics: {
+    key: 'unit_economics',
+    name: 'Unit Economics',
     unit: 'currency',
     direction: 'higher-is-better',
     thresholds: {
-      green: { min: 98 }, // >=98% of budget price
-      yellow: { min: 95, max: 98 }, // 95-98% of budget price
-      red: { max: 95 }, // <95% of budget price
+      green: { min: 98 },
+      yellow: { min: 90, max: 98 },
+      red: { max: 90 },
     },
   },
   liquidez: {
@@ -99,7 +99,7 @@ export const KPI_ORDER: KPIKey[] = [
   'ventas_mxn',
   'utilidad_bruta',
   'margen_bruto_pct',
-  'precio_promedio_kg',
+  'unit_economics',
   'liquidez',
   'razon_endeudamiento',
   'inventario_total',
@@ -108,7 +108,7 @@ export const KPI_ORDER: KPIKey[] = [
 /**
  * Evaluates traffic light status for a KPI based on actual vs budget
  *
- * For budget-relative KPIs (ventas_ton, ventas_mxn, utilidad_bruta, precio_promedio_kg, inventario_total),
+ * For budget-relative KPIs (ventas_ton, ventas_mxn, utilidad_bruta, unit_economics, inventario_total),
  * thresholds represent % of budget achieved.
  *
  * For absolute KPIs (margen_bruto_pct, liquidez, razon_endeudamiento),

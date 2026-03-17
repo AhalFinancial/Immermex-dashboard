@@ -6,7 +6,7 @@ export type KPIKey =
   | 'ventas_mxn'
   | 'utilidad_bruta'
   | 'margen_bruto_pct'
-  | 'precio_promedio_kg'
+  | 'unit_economics'
   | 'liquidez'
   | 'razon_endeudamiento'
   | 'inventario_total'
@@ -17,6 +17,14 @@ export type TrafficLight = 'green' | 'yellow' | 'red'
 
 export type KPIUnit = 'weight' | 'currency' | 'percentage' | 'ratio'
 
+export interface KPISubValue {
+  label: string
+  value: number
+  unit: KPIUnit
+  yoyDelta: number | null
+  budgetDelta: number | null
+}
+
 export interface KPIResult {
   key: KPIKey
   name: string
@@ -26,6 +34,7 @@ export interface KPIResult {
   budgetDelta: number | null
   yoyDelta: number | null
   direction: ThresholdDirection
+  subValues?: KPISubValue[]
 }
 
 export interface KPIConfig {
