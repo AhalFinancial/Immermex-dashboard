@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-15)
 ## Current Position
 
 Phase: 4 of 10 (Budget & External Data)
-Plan: 2 of 3 completed (04-02-PLAN.md)
-Status: In progress
-Last activity: 2026-03-16 — Completed 04-02: Budget Loading Script
+Plan: 3 of 3 completed (04-03-PLAN.md)
+Status: Phase complete
+Last activity: 2026-03-17 — Completed 04-03: External Data Cron & UI
 
-Progress: [██████░░░░] 67%
+Progress: [████████░░] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
-- Average duration: 12.5 minutes
-- Total execution time: 2.33 hours
+- Total plans completed: 12
+- Average duration: 11.75 minutes
+- Total execution time: 2.41 hours
 
 **By Phase:**
 
@@ -30,11 +30,13 @@ Progress: [██████░░░░] 67%
 | 01 | 2 | 10 min | 5 min |
 | 02 | 4 | 17.25 min | 4.3 min |
 | 03 | 3 | 104.7 min | 34.9 min |
-| 04 | 2 | 8 min | 4 min |
+| 04 | 3 | 13 min | 4.3 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-02 (9 min), 03-03 (90 min), 04-01 (4 min), 04-02 (4 min)
-- Trend: Phase 4 maintaining fast velocity (4 min average)
+- Last 5 plans: 03-03 (90 min), 04-01 (4 min), 04-02 (4 min), 04-03 (5 min)
+- Trend: Phase 4 complete with consistent fast velocity (4.3 min average)
+
+| Phase 04 P03 | 5 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -42,6 +44,14 @@ Progress: [██████░░░░] 67%
 
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
+
+**From 04-03 (2026-03-17):**
+- Use separate railway-cron/ directory for cron service with its own package.json (isolated from main app)
+- Fetch last 7 days by default, support BACKFILL=true env var for 3-year initial load
+- Exit with code 0 even on API failure to prevent Railway retry loops (graceful degradation)
+- Use upsert with onConflict: 'series_id,date' for idempotent data insertion
+- Display nothing in navbar when data unavailable (silent graceful degradation)
+- Use Banxico DD/MM/YYYY date format and FRED YYYY-MM-DD format in fetch logic
 
 **From 04-02 (2026-03-16):**
 - Parse month headers to auto-detect budget year from Excel date values (not hardcoded to 2026)
@@ -141,10 +151,10 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16
-Stopped at: Completed 04-02-PLAN.md (Budget Loading Script)
-Next action: Execute 04-03-PLAN.md (External Data Cron & UI) - Note: 04-03 already executed, verify completion
-Resume file: .planning/phases/04-budget-external-data/04-03-PLAN.md
+Last session: 2026-03-17
+Stopped at: Completed 04-03-PLAN.md (External Data Cron & UI)
+Next action: Phase 4 complete - ready to plan Phase 5
+Resume file: None
 
 ## Phase Completion Notes
 
@@ -161,3 +171,11 @@ Complete with all 3 plans executed:
 - 03-03: Catalog UI with tree/table views, inline editing, and extensive production debugging
 
 The account classification system handles the company's specific 3-segment code format (AAA-BBB-CCC), auto-creates synthetic parent accounts, hardcodes Activo Circulante/Fijo ranges, and provides manual Pasivo subcategory classification. User verified the complete flow works end-to-end.
+
+### Phase 4 (Budget & External Data)
+Complete with all 3 plans executed:
+- 04-01: Database migrations for budget tables and external data storage with get_latest_external_data RPC
+- 04-02: Budget loading script parsing Excel sheets (Presupuesto, Meta Ventas) and storing in budget_balanza and sales_targets
+- 04-03: Railway cron service for Banxico FIX USD/MXN and FRED Brent/Gas fetching with navbar indicators
+
+Budget data can now be uploaded via script, and external data (exchange rates, commodity prices) is automatically fetched and displayed in navbar. Graceful degradation throughout (exit 0 on failure, show nothing in UI when unavailable). Railway deployment pending user setup.
