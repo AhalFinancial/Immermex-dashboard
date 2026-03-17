@@ -30,6 +30,12 @@ export default function RootLayout({
                 <ExternalDataIndicators />
                 <div className="flex gap-6">
                   <Link
+                    href="/dashboard"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
                     href="/catalog"
                     className="text-sm hover:text-primary transition-colors"
                   >
