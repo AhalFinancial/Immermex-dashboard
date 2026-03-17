@@ -106,12 +106,12 @@ Plans:
   4. Each KPI shows variation vs prior year same period (delta absoluto + porcentaje)
   5. Dashboard generates automatic narrative insights (e.g., "volumen -37% vs presupuesto")
   6. User can select budget scenario (Base/Optimista/Pesimista) via dropdown and all KPIs update
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 05-01: TBD
-- [ ] 05-02: TBD
-- [ ] 05-03: TBD
+- [ ] 05-01-PLAN.md -- KPI calculation engine: types, thresholds, calculations, data fetching, narrative insights
+- [ ] 05-02-PLAN.md -- Dashboard UI: KPI cards, grid layout, period/scenario selectors, insights section, nav link
+- [ ] 05-03-PLAN.md -- Visual and functional verification checkpoint
 
 ### Phase 6: Sales & Profitability Analysis
 **Goal**: User can analyze sales performance in TON and MXN with profitability metrics and pricing trends
