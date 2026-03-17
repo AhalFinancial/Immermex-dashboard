@@ -36,6 +36,12 @@ export default function RootLayout({
                     Dashboard
                   </Link>
                   <Link
+                    href="/sales"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Ventas
+                  </Link>
+                  <Link
                     href="/catalog"
                     className="text-sm hover:text-primary transition-colors"
                   >

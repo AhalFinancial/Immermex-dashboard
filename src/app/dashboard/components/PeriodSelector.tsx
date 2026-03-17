@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import {
   Select,
   SelectContent,
@@ -21,6 +21,7 @@ interface PeriodSelectorProps {
 
 export function PeriodSelector({ periods, current }: PeriodSelectorProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
 
   const handlePeriodChange = (value: string | null) => {
@@ -30,8 +31,8 @@ export function PeriodSelector({ periods, current }: PeriodSelectorProps) {
     const params = new URLSearchParams(searchParams.toString())
     params.set('period', value)
 
-    // Navigate with updated period param
-    router.push(`/dashboard?${params.toString()}`)
+    // Navigate with updated period param (stay on current page)
+    router.push(`${pathname}?${params.toString()}`)
   }
 
   return (

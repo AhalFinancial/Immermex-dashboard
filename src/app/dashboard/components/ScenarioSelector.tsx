@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import {
   Select,
   SelectContent,
@@ -15,6 +15,7 @@ interface ScenarioSelectorProps {
 
 export function ScenarioSelector({ current }: ScenarioSelectorProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
 
   const handleScenarioChange = (value: string | null) => {
@@ -24,8 +25,8 @@ export function ScenarioSelector({ current }: ScenarioSelectorProps) {
     const params = new URLSearchParams(searchParams.toString())
     params.set('scenario', value)
 
-    // Navigate with updated scenario param
-    router.push(`/dashboard?${params.toString()}`)
+    // Navigate with updated scenario param (stay on current page)
+    router.push(`${pathname}?${params.toString()}`)
   }
 
   return (
