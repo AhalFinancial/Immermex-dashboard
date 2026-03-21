@@ -45,15 +45,15 @@ async function fetchTrialBalancePaginated(
 async function fetchSalesRowsPaginated(
   supabase: SupabaseClient,
   filter: { ano: number; mes_min?: number; mes_max?: number }
-): Promise<Array<{ cliente: string; producto: string; kgs: number; mxn: number; mes: number }>> {
-  let allRows: Array<{ cliente: string; producto: string; kgs: number; mxn: number; mes: number }> = []
+): Promise<Array<{ cliente: string; codigo: string; nombre_producto: string | null; kgs: number; mxn: number; mes: number }>> {
+  let allRows: Array<{ cliente: string; codigo: string; nombre_producto: string | null; kgs: number; mxn: number; mes: number }> = []
   let offset = 0
   let hasMore = true
 
   while (hasMore) {
     let query = supabase
       .from('sales_transactions')
-      .select('cliente, producto, kgs, mxn, mes')
+      .select('cliente, codigo, nombre_producto, kgs, mxn, mes')
       .eq('ano', filter.ano)
       .range(offset, offset + PAGE_SIZE - 1)
 
@@ -66,7 +66,7 @@ async function fetchSalesRowsPaginated(
 
     const { data, error } = await query
     if (error) throw error
-    const rows = (data || []) as Array<{ cliente: string; producto: string; kgs: number; mxn: number; mes: number }>
+    const rows = (data || []) as Array<{ cliente: string; codigo: string; nombre_producto: string | null; kgs: number; mxn: number; mes: number }>
     allRows = allRows.concat(rows)
     hasMore = rows.length === PAGE_SIZE
     offset += PAGE_SIZE
@@ -128,28 +128,28 @@ export async function fetchSalesTimeSeries(params: {
   const { year, month, scenario } = params
   const supabase = await createClient()
 
-  // Build months array [1, 2, ..., month]
-  const months = Array.from({ length: month }, (_, i) => i + 1)
+  // Build months array [1, 2, ..., 12] — show all months, null for future
+  const months = Array.from({ length: 12 }, (_, i) => i + 1)
 
-  // Fetch period_ids for each month in current and prior year
+  // Fetch period_ids for full year (all 12 months) for both current and prior year
   const [currentYearPeriods, priorYearPeriods] = await Promise.all([
-    fetchPeriodIdsForYTD(supabase, year, month),
-    fetchPeriodIdsForYTD(supabase, year - 1, month),
+    fetchPeriodIdsForYTD(supabase, year, 12),
+    fetchPeriodIdsForYTD(supabase, year - 1, 12),
   ])
 
-  // Parallel fetch all required data
+  // Parallel fetch all required data — prior year and budget for full 12 months
   const [
     currentSalesRows,
     priorSalesRows,
     currentYearBudgetData,
   ] = await Promise.all([
-    // Current year sales (all months 1..month) — paginated
+    // Current year sales (only months with data: 1..month)
     fetchSalesRowsPaginated(supabase, { ano: year, mes_min: 1, mes_max: month }),
 
-    // Prior year sales (all months 1..month) — paginated
-    fetchSalesRowsPaginated(supabase, { ano: year - 1, mes_min: 1, mes_max: month }),
+    // Prior year sales (all 12 months — full year comparison)
+    fetchSalesRowsPaginated(supabase, { ano: year - 1, mes_min: 1, mes_max: 12 }),
 
-    // Budget metrics for current year (all months)
+    // Budget metrics for current year (all 12 months)
     supabase
       .from('budget_metrics')
       .select('period_id, metric_name, metric_value')
@@ -163,9 +163,9 @@ export async function fetchSalesTimeSeries(params: {
   const currentSalesByMonth = aggregateSalesByMonth(currentSalesRows)
   const priorSalesByMonth = aggregateSalesByMonth(priorSalesRows)
 
-  // Fetch trial balances for all months in current and prior year (paginated per month)
+  // Fetch trial balances: current year up to selected month, prior year all 12 months
   const currentTBs = await Promise.all(
-    currentYearPeriods.map(async (p) => ({
+    currentYearPeriods.filter((p) => p.month <= month).map(async (p) => ({
       month: p.month,
       tb: await fetchTrialBalancePaginated(supabase, p.period_id),
     }))
@@ -196,6 +196,9 @@ export async function fetchSalesTimeSeries(params: {
   }
 
   // Build MonthlyMetric[] for each of the 9 metrics
+  // Helper: future months (beyond selected) return null for actual
+  const isFuture = (m: number) => m > month
+
   const ventas_ton = months.map((m) => {
     const periodId = currentYearPeriods.find((p) => p.month === m)?.period_id
     const currentSales = currentSalesByMonth[m] || { kgs: 0, mxn: 0 }
@@ -205,7 +208,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentSales.kgs / 1000, // Convert KGS to TON
+      actual: isFuture(m) ? null : currentSales.kgs / 1000,
       budget: budgetTon,
       prior_year: priorSales.kgs / 1000,
     }
@@ -220,7 +223,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentSales.mxn,
+      actual: isFuture(m) ? null : currentSales.mxn,
       budget: budgetMxn,
       prior_year: priorSales.mxn,
     }
@@ -235,7 +238,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPL?.gross_profit ?? 0,
+      actual: isFuture(m) ? null : (currentPL?.gross_profit ?? 0),
       budget: budgetGP,
       prior_year: priorPL?.gross_profit ?? null,
     }
@@ -248,8 +251,8 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPL?.gross_margin_pct ?? 0,
-      budget: null, // Budget doesn't have per-month margins
+      actual: isFuture(m) ? null : (currentPL?.gross_margin_pct ?? 0),
+      budget: null,
       prior_year: priorPL?.gross_margin_pct ?? null,
     }
   })
@@ -265,7 +268,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPrecio,
+      actual: isFuture(m) ? null : currentPrecio,
       budget: budgetPrecio,
       prior_year: priorPrecio > 0 ? priorPrecio : null,
     }
@@ -278,7 +281,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPL?.operating_margin_pct ?? 0,
+      actual: isFuture(m) ? null : (currentPL?.operating_margin_pct ?? 0),
       budget: null,
       prior_year: priorPL?.operating_margin_pct ?? null,
     }
@@ -291,7 +294,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPL?.ebitda_margin_pct ?? 0,
+      actual: isFuture(m) ? null : (currentPL?.ebitda_margin_pct ?? 0),
       budget: null,
       prior_year: priorPL?.ebitda_margin_pct ?? null,
     }
@@ -304,7 +307,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPL?.net_margin_pct ?? 0,
+      actual: isFuture(m) ? null : (currentPL?.net_margin_pct ?? 0),
       budget: null,
       prior_year: priorPL?.net_margin_pct ?? null,
     }
@@ -317,7 +320,7 @@ export async function fetchSalesTimeSeries(params: {
     return {
       month: m,
       month_name: getSpanishMonthName(m),
-      actual: currentPL?.financial_result ?? 0,
+      actual: isFuture(m) ? null : (currentPL?.financial_result ?? 0),
       budget: null,
       prior_year: priorPL?.financial_result ?? null,
     }
@@ -429,16 +432,19 @@ export async function fetchTopProducts(params: {
     mes_max: month,
   })
 
-  // Aggregate by producto
-  const productMap: Record<string, number> = {}
+  // Aggregate by codigo (unique product code), keep nombre_producto for display
+  const productMap: Record<string, { name: string; kgs: number }> = {}
   for (const row of currentRows) {
-    const product = row.producto || 'Unknown'
-    productMap[product] = (productMap[product] || 0) + (row.kgs || 0)
+    const code = row.codigo || 'Unknown'
+    if (!productMap[code]) {
+      productMap[code] = { name: row.nombre_producto || code, kgs: 0 }
+    }
+    productMap[code].kgs += row.kgs || 0
   }
 
   // Sort by kgs descending, take top 10
   const topProducts = Object.entries(productMap)
-    .map(([product, kgs]) => ({ product, kgs }))
+    .map(([code, { name, kgs }]) => ({ code, name, kgs }))
     .sort((a, b) => b.kgs - a.kgs)
     .slice(0, 10)
 
@@ -449,21 +455,21 @@ export async function fetchTopProducts(params: {
     mes_max: month,
   })
 
-  // Aggregate prior year by producto
+  // Aggregate prior year by codigo
   const priorProductMap: Record<string, number> = {}
   for (const row of priorRows) {
-    const product = row.producto || 'Unknown'
-    priorProductMap[product] = (priorProductMap[product] || 0) + (row.kgs || 0)
+    const code = row.codigo || 'Unknown'
+    priorProductMap[code] = (priorProductMap[code] || 0) + (row.kgs || 0)
   }
 
   // Build TopProduct[] with YoY deltas
   return topProducts.map((current) => {
-    const priorKgs = priorProductMap[current.product] || 0
+    const priorKgs = priorProductMap[current.code] || 0
     const yoy_delta_pct =
       priorKgs > 0 ? ((current.kgs - priorKgs) / priorKgs) * 100 : 0
 
     return {
-      product_name: current.product,
+      product_name: current.name,
       current_ton: current.kgs / 1000, // Convert KGS to TON
       prior_year_ton: priorKgs / 1000,
       yoy_delta_pct,

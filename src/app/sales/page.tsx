@@ -84,21 +84,15 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           }
         : timeSeriesData
 
-    // Extract latest month's KPIs for summary cards
-    const latestVentasTon =
-      processedData.ventas_ton[processedData.ventas_ton.length - 1]?.actual || 0
-    const latestVentasMxn =
-      processedData.ventas_mxn[processedData.ventas_mxn.length - 1]?.actual || 0
-    const latestGrossMarginPct =
-      processedData.gross_margin_pct[processedData.gross_margin_pct.length - 1]
-        ?.actual || 0
-    const latestPrecioKg =
-      processedData.precio_kg[processedData.precio_kg.length - 1]?.actual || 0
-    const latestOperatingMargin =
-      processedData.operating_margin[processedData.operating_margin.length - 1]
-        ?.actual || 0
-    const latestNetMargin =
-      processedData.net_margin[processedData.net_margin.length - 1]?.actual || 0
+    // Extract latest month with actual data for summary cards
+    const lastActual = (arr: typeof processedData.ventas_ton) =>
+      [...arr].reverse().find((item) => item.actual !== null)?.actual ?? 0
+    const latestVentasTon = lastActual(processedData.ventas_ton)
+    const latestVentasMxn = lastActual(processedData.ventas_mxn)
+    const latestGrossMarginPct = lastActual(processedData.gross_margin_pct)
+    const latestPrecioKg = lastActual(processedData.precio_kg)
+    const latestOperatingMargin = lastActual(processedData.operating_margin)
+    const latestNetMargin = lastActual(processedData.net_margin)
 
     // Prepare multi-series margins data for TrendSection
     const marginsData = processedData.operating_margin.map((item, idx) => ({
@@ -259,6 +253,17 @@ function computeYTD(data: MonthlyMetric[]): MonthlyMetric[] {
   let priorYearSum = 0
 
   return data.map((item) => {
+    if (item.actual === null) {
+      // Future month — keep null, but still accumulate budget/prior_year
+      if (item.budget !== null) budgetSum += item.budget
+      if (item.prior_year !== null) priorYearSum += item.prior_year
+      return {
+        ...item,
+        actual: null,
+        budget: item.budget !== null ? budgetSum : null,
+        prior_year: item.prior_year !== null ? priorYearSum : null,
+      }
+    }
     actualSum += item.actual
     if (item.budget !== null) budgetSum += item.budget
     if (item.prior_year !== null) priorYearSum += item.prior_year

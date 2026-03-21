@@ -7,7 +7,7 @@
 export interface MonthlyMetric {
   month: number
   month_name: string
-  actual: number
+  actual: number | null
   budget: number | null
   prior_year: number | null
 }

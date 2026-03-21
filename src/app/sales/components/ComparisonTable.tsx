@@ -39,8 +39,8 @@ export function ComparisonTable({
   }
 
   // Calculate delta (absolute and percentage)
-  const calculateDelta = (actual: number, reference: number | null) => {
-    if (reference === null) return { absolute: null, percent: null }
+  const calculateDelta = (actual: number | null, reference: number | null) => {
+    if (actual === null || reference === null) return { absolute: null, percent: null }
     const absolute = actual - reference
     const percent = reference !== 0 ? (absolute / reference) * 100 : 0
     return { absolute, percent }
@@ -52,15 +52,16 @@ export function ComparisonTable({
     return value >= 0 ? CHART_COLORS.positive : CHART_COLORS.negative
   }
 
-  // Calculate YTD totals
+  // Calculate YTD totals (only months with actual data)
+  const dataWithActual = data.filter((item) => item.actual !== null)
   const ytdTotals = showYTDTotal
     ? {
-        actual: data.reduce((sum, item) => sum + item.actual, 0),
-        budget: data.every((item) => item.budget !== null)
-          ? data.reduce((sum, item) => sum + (item.budget || 0), 0)
+        actual: dataWithActual.reduce((sum, item) => sum + (item.actual ?? 0), 0),
+        budget: dataWithActual.every((item) => item.budget !== null)
+          ? dataWithActual.reduce((sum, item) => sum + (item.budget || 0), 0)
           : null,
-        prior_year: data.every((item) => item.prior_year !== null)
-          ? data.reduce((sum, item) => sum + (item.prior_year || 0), 0)
+        prior_year: dataWithActual.every((item) => item.prior_year !== null)
+          ? dataWithActual.reduce((sum, item) => sum + (item.prior_year || 0), 0)
           : null,
       }
     : null
