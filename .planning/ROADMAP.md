@@ -141,11 +141,11 @@ Plans:
   3. User can view break-even analysis showing fixed costs / contribution margin
   4. User sees current position vs break-even point with visual indicator
   5. User can view cash flow waterfall chart showing inflows/outflows from opening to closing cash
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 07-01: TBD
-- [ ] 07-02: TBD
+- [ ] 07-01-PLAN.md -- Install Vitest, create data layer (types, account ranges, cash flow/liquidity/break-even calculations, data fetching) with unit tests
+- [ ] 07-02-PLAN.md -- Cash flow page UI with KPI summary, waterfall chart, monthly bars, liquidity cards with sparklines, break-even gauge, nav link
 
 ### Phase 8: Capital Structure & Balance Sheet
 **Goal**: User can view financial balance sheet and solvency analysis with historical trends
@@ -210,7 +210,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 4. Budget & External Data | 0/0 | Not started | - |
 | 5. Overview Dashboard | 0/0 | Not started | - |
 | 6. Sales & Profitability Analysis | 0/0 | Not started | - |
-| 7. Cash Flow & Liquidity | 0/0 | Not started | - |
+| 7. Cash Flow & Liquidity | 0/2 | Planning complete | - |
 | 8. Capital Structure & Balance Sheet | 0/0 | Not started | - |
 | 9. Inventory Management | 0/0 | Not started | - |
 | 10. Visualization & Filtering | 0/0 | Not started | - |
