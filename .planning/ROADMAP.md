@@ -173,10 +173,11 @@ Plans:
   2. User can view fiscal/bonded warehouse inventory from Inv Fiscal sheet (by IMI, by supplier, totals in KGS)
   3. User sees total inventory value combining plant and fiscal inventory
   4. User can drill down into inventory by product family to see detail rows
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 09-01: TBD
+- [ ] 09-01-PLAN.md -- Data layer: types, calculations (grouping, filtering, stagnant detection), paginated data fetching
+- [ ] 09-02-PLAN.md -- Inventory page UI: KPI strip, filter bar, plant section (donut + expandable table), fiscal section (donut + expandable table), nav link
 
 ### Phase 10: Visualization & Filtering
 **Goal**: Advanced charting and cross-dashboard filtering enable deep analysis across all views
@@ -213,5 +214,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 6. Sales & Profitability Analysis | 0/0 | Not started | - |
 | 7. Cash Flow & Liquidity | 1/2 | In Progress|  |
 | 8. Capital Structure & Balance Sheet | 0/3 | Planning complete | - |
-| 9. Inventory Management | 0/0 | Not started | - |
+| 9. Inventory Management | 0/2 | Planning complete | - |
 | 10. Visualization & Filtering | 0/0 | Not started | - |
