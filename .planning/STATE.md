@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-stopped_at: Completed 07-02-PLAN.md
-last_updated: "2026-03-21T16:35:09.255Z"
+status: ready
+stopped_at: Completed 07-03 (ad-hoc enhancements), Phase 07 fully complete
+last_updated: "2026-03-21T20:00:00.000Z"
 progress:
   total_phases: 10
   completed_phases: 7
-  total_plans: 20
-  completed_plans: 20
+  total_plans: 21
+  completed_plans: 21
 ---
 
 # Project State
@@ -19,11 +19,12 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 07 — cash-flow-liquidity
+**Current focus:** Phase 07 complete — ready for Phase 08
 
 ## Current Position
 
-Phase: 8
+Phase: 7 (complete, including ad-hoc enhancements)
+Next: Phase 8 — Capital Structure & Balance Sheet
 Plan: Not started
 
 ## Performance Metrics
@@ -211,6 +212,11 @@ Recent decisions affecting current work:
 - [Phase 07]: No budget comparison for cash flow (YoY only per D-04)
 - [Phase 07]: Waterfall uses custom shape renderer for dynamic per-bar coloring
 - [Phase 07]: Capital de Trabajo shows both MXN and ratio per D-08
+- [Phase 07-03]: Financial statement table format for cash flow (month-by-month + yearly total)
+- [Phase 07-03]: Stacked columns by activity type (operating/investing/financing) replace net bars
+- [Phase 07-03]: 12-month rolling window for liquidity trend chart
+- [Phase 07-03]: Full 12-month prior year data fetch for complete YoY comparison
+- [Phase 07-03]: Removed YoY comparison table (superseded by financial statement table)
 
 ### Pending Todos
 
@@ -231,9 +237,9 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-21T16:28:58.537Z
-Stopped at: Completed 07-02-PLAN.md
-Next action: Execute 06-03 (if exists) or move to Phase 7
+Last session: 2026-03-21T20:00:00Z
+Stopped at: Phase 07 fully complete (plans 01-03), GSD artifacts updated
+Next action: Plan or discuss Phase 8 (Capital Structure & Balance Sheet)
 Resume file: None
 
 ## Phase Completion Notes
@@ -275,3 +281,17 @@ Complete with all 3 plans executed:
 - 05-03: Visual verification — user approved after extensive iterative bug fixing
 
 Key fixes during verification: paginated Supabase queries (1000-row limit), monthly P&L delta from cumulative YTD trial balance, cross-segment parent detection in sumAccountRange, Unit Economics card replacing Precio Promedio/kg, inventory split into Planta/Fiscal in TON. Historical balanza data loaded (2023-2026, 66K rows) enabling YoY comparisons.
+
+### Phase 6 (Sales & Profitability Analysis)
+
+Complete with all 2 plans executed. Sales metrics in TON/MXN with margin analysis, comparison tables, and YTD views.
+
+### Phase 7 (Cash Flow & Liquidity)
+
+Complete with 3 plans executed (2 planned + 1 ad-hoc enhancement):
+
+- 07-01: Data layer — cash flow calculations (indirect method), liquidity metrics, break-even analysis, account ranges
+- 07-02: UI — waterfall chart, monthly bars, liquidity cards with sparklines, break-even gauge
+- 07-03: Ad-hoc enhancements — financial statement table (month-by-month), stacked bars by activity type, 12-month rolling liquidity, full prior year data, removed redundant YoY table
+
+CashFlowPageData now includes cashFlowSeries and priorYearCashFlowSeries for detailed breakdown. LiquiditySeriesPoint extended with year/label for rolling window display.
