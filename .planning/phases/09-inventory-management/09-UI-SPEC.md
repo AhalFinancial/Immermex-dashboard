@@ -52,16 +52,17 @@ Exceptions: none
 | Role | Size | Weight | Line Height |
 |------|------|--------|-------------|
 | Body | 14px | 400 (regular) | 1.5 |
-| Label | 14px | 500 (medium) | 1.5 |
+| Label | 14px | 400 (regular) | 1.5 |
 | Heading (H2) | 18px | 600 (semibold) | 1.2 |
-| Title (H1) | 24px | 700 (bold) | 1.2 |
-| Card Title | 14px | 500 (medium) | 1.5 |
+| Title (H1) | 24px | 600 (semibold) | 1.2 |
+| Card Title | 14px | 600 (semibold) | 1.5 |
 | Table Header | 12px | 600 (semibold) | 1.5 |
 
 **Source:**
 - Phase 8 capital/page.tsx: H1 uses `text-2xl font-bold` (24px/700), H2 uses `text-lg font-semibold` (18px/600)
 - KPICard: CardTitle uses `text-sm font-medium` (14px/500), value uses `text-2xl font-bold` (24px/700)
 - BalanceSheetTable: thead uses `font-semibold`, table uses `text-xs` (12px)
+- **Consolidated from 4 weights to 2:** 400 (regular) for body/label text, 600 (semibold) for all headings/titles/card titles/table headers
 
 ---
 
