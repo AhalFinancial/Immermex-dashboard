@@ -145,7 +145,7 @@ Plans:
 
 Plans:
 - [x] 07-01-PLAN.md -- Install Vitest, create data layer (types, account ranges, cash flow/liquidity/break-even calculations, data fetching) with unit tests
-- [ ] 07-02-PLAN.md -- Cash flow page UI with KPI summary, waterfall chart, monthly bars, liquidity cards with sparklines, break-even gauge, nav link
+- [x] 07-02-PLAN.md -- Cash flow page UI with KPI summary, waterfall chart, monthly bars, liquidity cards with sparklines, break-even gauge, nav link
 
 ### Phase 8: Capital Structure & Balance Sheet
 **Goal**: User can view financial balance sheet and solvency analysis with historical trends
