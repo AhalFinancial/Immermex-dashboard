@@ -8,6 +8,7 @@ import { WaterfallSection } from './components/WaterfallSection'
 import { MonthlyCashFlowSection } from './components/MonthlyCashFlowSection'
 import { LiquiditySection } from './components/LiquiditySection'
 import { BreakEvenSection } from './components/BreakEvenSection'
+import { CashFlowStatement } from './components/CashFlowStatement'
 
 interface CashFlowPageProps {
   searchParams: Promise<{
@@ -80,11 +81,17 @@ export default async function CashFlowPage({ searchParams }: CashFlowPageProps) 
         {/* Waterfall Chart Section */}
         <WaterfallSection cashFlow={cashFlowData.currentMonthCashFlow} />
 
-        {/* Monthly Cash Flow Bars + Table */}
+        {/* Monthly Cash Flow Stacked Bars */}
         <MonthlyCashFlowSection
-          monthlyCashFlow={cashFlowData.monthlyCashFlow}
-          priorYearMonthlyCashFlow={cashFlowData.priorYearMonthlyCashFlow}
+          cashFlowSeries={cashFlowData.cashFlowSeries}
+          priorYearCashFlowSeries={cashFlowData.priorYearCashFlowSeries}
+          currentMonth={month}
         />
+
+        {/* Cash Flow Financial Statement (month-by-month table) */}
+        {cashFlowData.cashFlowSeries.length > 0 && (
+          <CashFlowStatement cashFlows={cashFlowData.cashFlowSeries} year={year} />
+        )}
 
         {/* Liquidity Metrics Cards + Trend Chart */}
         <LiquiditySection

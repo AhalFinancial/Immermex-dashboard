@@ -13,7 +13,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card'
 import type { LiquidityMetrics, LiquiditySeriesPoint } from '@/lib/cashflow/types'
 import { CHART_COLORS } from '@/lib/charts/colors'
-import { formatCurrency, getSpanishMonthAbbr } from '@/lib/charts/formatters'
+import { formatCurrency } from '@/lib/charts/formatters'
 
 interface LiquiditySectionProps {
   currentLiquidity: LiquidityMetrics
@@ -21,9 +21,9 @@ interface LiquiditySectionProps {
 }
 
 export function LiquiditySection({ currentLiquidity, liquiditySeries }: LiquiditySectionProps) {
-  // Transform series data for full trend chart
+  // Transform series data for full trend chart (12-month rolling)
   const trendData = liquiditySeries.map((point) => ({
-    month: getSpanishMonthAbbr(point.month),
+    label: point.label,
     razonCirculante: point.razonCirculante,
     pruebaAcida: point.pruebaAcida,
     capitalDeTrabajo: point.capitalDeTrabajo / 1_000_000, // Convert to millions for readability
@@ -108,12 +108,12 @@ export function LiquiditySection({ currentLiquidity, liquiditySeries }: Liquidit
         </Card>
       </div>
 
-      {/* Part B: Full 12-Month Trend Chart */}
+      {/* Part B: 12-Month Rolling Trend Chart */}
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={trendData}>
           <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
           <XAxis
-            dataKey="month"
+            dataKey="label"
             tick={{ fill: CHART_COLORS.axis }}
             tickLine={{ stroke: CHART_COLORS.axis }}
           />

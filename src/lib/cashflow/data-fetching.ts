@@ -4,10 +4,10 @@
 import { createClient } from '@/lib/supabase/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { TrialBalanceRow } from '@/lib/kpi/calculations'
-import type { CashFlowPageData, CashFlowMonthlyMetric, LiquiditySeriesPoint } from './types'
+import type { CashFlowData, CashFlowPageData, CashFlowMonthlyMetric, LiquiditySeriesPoint } from './types'
 import { computeMonthlyCashFlow, computeLiquidityMetrics, computeBreakEven } from './calculations'
 import { computeMonthlyPLSeries } from '@/lib/sales/calculations'
-import { getSpanishMonthName } from '@/lib/charts/formatters'
+import { getSpanishMonthName, getSpanishMonthAbbr } from '@/lib/charts/formatters'
 
 const PAGE_SIZE = 1000
 
@@ -74,9 +74,12 @@ export async function fetchCashFlowPageData(params: {
     fetchPeriodIdsForYear(supabase, year - 1),
   ])
 
-  // Filter to months 1..month (YTD)
+  // Filter to months 1..month (YTD) for current year
   const currentYTDPeriods = currentPeriods.filter((p) => p.month <= month)
-  const priorYTDPeriods = priorPeriods.filter((p) => p.month <= month)
+  // Prior year: all 12 months (for full-year YoY comparison and rolling liquidity)
+  const priorAllPeriods = priorPeriods
+  // For rolling liquidity: prior year months AFTER current month (month+1..12)
+  const priorRollingPeriods = priorPeriods.filter((p) => p.month > month)
 
   // Fetch trial balances for all YTD months in parallel
   const currentTBs = await Promise.all(
@@ -87,10 +90,15 @@ export async function fetchCashFlowPageData(params: {
   )
 
   const priorTBs = await Promise.all(
-    priorYTDPeriods.map(async (p) => ({
+    priorAllPeriods.map(async (p) => ({
       month: p.month,
       tb: await fetchTrialBalancePaginated(supabase, p.period_id),
     }))
+  )
+
+  // Subset for rolling liquidity (months after current month in prior year)
+  const priorRollingTBs = priorTBs.filter((tb) =>
+    priorRollingPeriods.some((p) => p.month === tb.month)
   )
 
   // Fetch sales aggregates for selected month (for break-even TON calculation)
@@ -110,11 +118,20 @@ export async function fetchCashFlowPageData(params: {
   const currentCashFlows = currentTBs.length > 0 ? computeMonthlyCashFlow(currentTBs) : []
   const priorCashFlows = priorTBs.length > 0 ? computeMonthlyCashFlow(priorTBs) : []
 
-  // Compute liquidity series (for each month's TB)
-  const liquiditySeries: LiquiditySeriesPoint[] = currentTBs.map((tb) => {
+  // Compute 12-month rolling liquidity series
+  // Prior year (months after current month) → current year (months 1..month)
+  const rollingTBs: Array<{ month: number; year: number; tb: TrialBalanceRow[] }> = [
+    ...priorRollingTBs.map((tb) => ({ ...tb, year: year - 1 })),
+    ...currentTBs.map((tb) => ({ ...tb, year })),
+  ]
+
+  const liquiditySeries: LiquiditySeriesPoint[] = rollingTBs.map((tb) => {
     const metrics = computeLiquidityMetrics(tb.tb)
+    const shortYear = String(tb.year).slice(-2)
     return {
       month: tb.month,
+      year: tb.year,
+      label: `${getSpanishMonthAbbr(tb.month)} ${shortYear}`,
       razonCirculante: metrics.razonCirculante,
       pruebaAcida: metrics.pruebaAcida,
       capitalDeTrabajo: metrics.capitalDeTrabajo,
@@ -188,8 +205,36 @@ export async function fetchCashFlowPageData(params: {
     currentMonthCashFlow,
     monthlyCashFlow,
     priorYearMonthlyCashFlow,
+    cashFlowSeries: currentCashFlows,
+    priorYearCashFlowSeries: priorCashFlows,
     currentLiquidity,
     liquiditySeries,
     breakEven,
   }
+}
+
+/**
+ * Lightweight fetch: returns CashFlowData[] for all available months in a year.
+ * Used by the dashboard to render the financial statement table.
+ */
+export async function fetchCashFlowSeries(params: {
+  year: number
+  month: number
+}): Promise<CashFlowData[]> {
+  const { year, month } = params
+  const supabase = await createClient()
+
+  const periods = await fetchPeriodIdsForYear(supabase, year)
+  const ytdPeriods = periods.filter((p) => p.month <= month)
+
+  if (ytdPeriods.length === 0) return []
+
+  const tbs = await Promise.all(
+    ytdPeriods.map(async (p) => ({
+      month: p.month,
+      tb: await fetchTrialBalancePaginated(supabase, p.period_id),
+    }))
+  )
+
+  return computeMonthlyCashFlow(tbs)
 }

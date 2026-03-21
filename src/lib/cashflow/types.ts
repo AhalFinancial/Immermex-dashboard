@@ -63,9 +63,11 @@ export interface CashFlowMonthlyMetric {
   prior_year: number | null
 }
 
-/** 12-month liquidity series for sparklines (per D-05) */
+/** 12-month rolling liquidity series for sparklines and trend chart */
 export interface LiquiditySeriesPoint {
   month: number
+  year: number
+  label: string // e.g. "Ene 25"
   razonCirculante: number
   pruebaAcida: number
   capitalDeTrabajo: number
@@ -78,6 +80,9 @@ export interface CashFlowPageData {
   // Monthly series (for bar chart + table)
   monthlyCashFlow: CashFlowMonthlyMetric[]
   priorYearMonthlyCashFlow: CashFlowMonthlyMetric[]
+  // Detailed cash flow breakdown per month
+  cashFlowSeries: CashFlowData[]
+  priorYearCashFlowSeries: CashFlowData[]
   // Liquidity
   currentLiquidity: LiquidityMetrics
   liquiditySeries: LiquiditySeriesPoint[]
