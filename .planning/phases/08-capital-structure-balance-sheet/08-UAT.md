@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 08-capital-structure-balance-sheet
 source: [08-00-SUMMARY.md, 08-01-SUMMARY.md, 08-02-SUMMARY.md]
 started: 2026-03-21T23:00:00Z
@@ -79,21 +79,30 @@ blocked: 0
   fix_commit: "253de52"
 
 - truth: "Liabilities detail table shows meaningful account list without clutter"
-  status: failed
+  status: fixed
   reason: "User reported: Aparecen cuentas en ceros lo cual imposibilita la visualizacion. Cuentas de totales deberian ir sombreadas para identificarlas."
   severity: minor
   test: 6
-  root_cause: ""
-  artifacts: []
-  missing: []
-  debug_session: ""
+  root_cause: "data-fetching.ts included all accounts starting with '2' regardless of saldo_final. LiabilitiesDetail had no visual distinction for summary accounts."
+  artifacts:
+    - path: "src/lib/capital/data-fetching.ts"
+      issue: "No zero-balance filter on liability accounts"
+    - path: "src/app/capital/components/LiabilitiesDetail.tsx"
+      issue: "No shading for summary/total accounts"
+  missing:
+    - "Filter saldo_final !== 0 when collecting liability codes"
+    - "Add bg-slate shading for summary accounts (3-digit codes)"
+  fix_commit: "a749099"
 
 - truth: "Period selector shows all available months with uploaded data"
   status: failed
   reason: "User reported: Solo aparece febrero cuando hay info de varios meses."
   severity: major
   test: 8
-  root_cause: ""
-  artifacts: []
-  missing: []
+  root_cause: "Shared fetchAvailablePeriods in src/lib/kpi/data-fetching.ts queries upload_batches with status='completed'. Likely only February batch has completed status, or batch_key format doesn't match regex for other months. Cross-page issue (not Phase 8 specific)."
+  artifacts:
+    - path: "src/lib/kpi/data-fetching.ts"
+      issue: "fetchAvailablePeriods may filter out valid periods due to batch status or key format"
+  missing:
+    - "Verify upload_batches table data for all months"
   debug_session: ""
