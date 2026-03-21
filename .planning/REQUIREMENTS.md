@@ -41,10 +41,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Cash Flow
 
-- [ ] **CASH-01**: User can view historical cash flow derived from trial balance movements/variations
-- [ ] **CASH-02**: User can view liquidity metrics (razón circulante, prueba ácida, capital de trabajo)
-- [ ] **CASH-03**: User can view break-even analysis (fixed costs / contribution margin, current position vs break-even point)
-- [ ] **CASH-04**: User can view cash flow waterfall chart showing inflows/outflows bridging opening to closing cash
+- [x] **CASH-01**: User can view historical cash flow derived from trial balance movements/variations
+- [x] **CASH-02**: User can view liquidity metrics (razón circulante, prueba ácida, capital de trabajo)
+- [x] **CASH-03**: User can view break-even analysis (fixed costs / contribution margin, current position vs break-even point)
+- [x] **CASH-04**: User can view cash flow waterfall chart showing inflows/outflows bridging opening to closing cash
 
 ### Capital Structure
 
@@ -129,10 +129,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SALE-04 | Phase 6 | Pending |
 | SALE-05 | Phase 6 | Pending |
 | SALE-06 | Phase 6 | Pending |
-| CASH-01 | Phase 7 | Pending |
-| CASH-02 | Phase 7 | Pending |
-| CASH-03 | Phase 7 | Pending |
-| CASH-04 | Phase 7 | Pending |
+| CASH-01 | Phase 7 | Complete |
+| CASH-02 | Phase 7 | Complete |
+| CASH-03 | Phase 7 | Complete |
+| CASH-04 | Phase 7 | Complete |
 | CAPT-01 | Phase 8 | Pending |
 | CAPT-02 | Phase 8 | Pending |
 | CAPT-03 | Phase 8 | Pending |
