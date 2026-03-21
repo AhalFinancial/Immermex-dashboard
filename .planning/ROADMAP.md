@@ -157,11 +157,11 @@ Plans:
   3. User can view liabilities detail breakdown (corto plazo, largo plazo, proveedores, deuda bancaria)
   4. User can view solvency indicators (razon de endeudamiento, apalancamiento, cobertura de intereses)
   5. User can see historical trend charts for solvency indicators showing 12-month progression
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 08-01: TBD
-- [ ] 08-02: TBD
+- [ ] 08-01-PLAN.md -- Data layer: types, account ranges, balance sheet/solvency calculations with unit tests, paginated data fetching
+- [ ] 08-02-PLAN.md -- Capital page UI: solvency KPI strip, balance sheet table, composition bars, liabilities detail, solvency trend chart, nav link
 
 ### Phase 9: Inventory Management
 **Goal**: User can view current inventory levels in plant and fiscal warehouse with breakdowns by family and product
@@ -211,6 +211,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 5. Overview Dashboard | 0/0 | Not started | - |
 | 6. Sales & Profitability Analysis | 0/0 | Not started | - |
 | 7. Cash Flow & Liquidity | 1/2 | In Progress|  |
-| 8. Capital Structure & Balance Sheet | 0/0 | Not started | - |
+| 8. Capital Structure & Balance Sheet | 0/2 | Planning complete | - |
 | 9. Inventory Management | 0/0 | Not started | - |
 | 10. Visualization & Filtering | 0/0 | Not started | - |
