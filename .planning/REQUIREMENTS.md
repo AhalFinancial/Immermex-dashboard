@@ -54,8 +54,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Inventory
 
-- [ ] **INVT-01**: User can view plant inventory summary from Inv Planta sheet (by family, by product, totals in KGS)
-- [ ] **INVT-02**: User can view fiscal/bonded warehouse inventory from Inv Fiscal sheet (by IMI, by supplier, totals in KGS)
+- [x] **INVT-01**: User can view plant inventory summary from Inv Planta sheet (by family, by product, totals in KGS)
+- [x] **INVT-02**: User can view fiscal/bonded warehouse inventory from Inv Fiscal sheet (by IMI, by supplier, totals in KGS)
 
 ### Charts & Visualization
 
@@ -136,8 +136,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CAPT-01 | Phase 8 | Complete |
 | CAPT-02 | Phase 8 | Complete |
 | CAPT-03 | Phase 8 | Complete |
-| INVT-01 | Phase 9 | Pending |
-| INVT-02 | Phase 9 | Pending |
+| INVT-01 | Phase 9 | Complete |
+| INVT-02 | Phase 9 | Complete |
 | VIZ-01 | Phase 10 | Pending |
 | VIZ-02 | Phase 10 | Pending |
 | VIZ-03 | Phase 10 | Pending |
