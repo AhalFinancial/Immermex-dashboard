@@ -13,6 +13,7 @@ El usuario puede subir su plantilla mensual y ver inmediatamente todas las métr
 ### Validated
 
 - [x] Flujo de efectivo histórico e indicadores de liquidez/punto de equilibrio — Validated in Phase 07: cash-flow-liquidity
+- [x] Estructura de capital: balance financiero, detalle pasivos, indicadores solvencia — Validated in Phase 08: capital-structure-balance-sheet
 
 ### Active
 
@@ -27,7 +28,6 @@ El usuario puede subir su plantilla mensual y ver inmediatamente todas las métr
 - [ ] Filtros: periodo, YTD/mensual, escenario presupuesto, cliente, familia, producto
 - [ ] Charts: barras comparativas (Real vs Presupuesto vs PY), líneas acumuladas, waterfall, drill-down
 - [ ] Flujo de efectivo histórico e indicadores de liquidez/punto de equilibrio
-- [ ] Estructura de capital: balance financiero, detalle pasivos, indicadores solvencia
 - [ ] Inventarios: inventario en planta + flujo proyectado GETTEL
 - [ ] Selector de escenario presupuestal (Base/Optimista/Pesimista)
 - [ ] Upload de presupuesto normalizado con múltiples escenarios
@@ -83,4 +83,4 @@ El usuario puede subir su plantilla mensual y ver inmediatamente todas las métr
 | GETTEL via input auxiliar | No sale de las 4 hojas base, necesita tabla dedicada | — Pending |
 
 ---
-*Last updated: 2026-03-21 after Phase 07 (cash-flow-liquidity) completion*
+*Last updated: 2026-03-21 after Phase 08 (capital-structure-balance-sheet) completion*
