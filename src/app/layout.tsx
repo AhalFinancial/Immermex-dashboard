@@ -42,6 +42,12 @@ export default function RootLayout({
                     Ventas
                   </Link>
                   <Link
+                    href="/cashflow"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Flujo
+                  </Link>
+                  <Link
                     href="/catalog"
                     className="text-sm hover:text-primary transition-colors"
                   >
