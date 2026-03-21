@@ -162,7 +162,7 @@ Plans:
 Plans:
 - [x] 08-00-PLAN.md -- Wave 0: test stubs and fixtures for balance sheet/solvency calculations (Nyquist compliance)
 - [x] 08-01-PLAN.md -- Data layer: types, account ranges, balance sheet/solvency calculations (TDD against Wave 0 tests), paginated data fetching
-- [ ] 08-02-PLAN.md -- Capital page UI: solvency KPI strip, balance sheet table, composition bars, liabilities detail, solvency trend chart, nav link
+- [x] 08-02-PLAN.md -- Capital page UI: solvency KPI strip, balance sheet table, composition bars, liabilities detail, solvency trend chart, nav link
 
 ### Phase 9: Inventory Management
 **Goal**: User can view current inventory levels in plant and fiscal warehouse with breakdowns by family and product
