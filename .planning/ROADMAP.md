@@ -127,9 +127,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 06-01-PLAN.md -- Install Recharts/date-fns, create data layer (types, time-series fetching, monthly P&L calculations, chart utilities)
-- [ ] 06-02-PLAN.md -- Sales page UI with all chart sections, comparison tables, KPI summary, Top N tables, nav link
-- [ ] 06-03-PLAN.md -- Visual and functional verification checkpoint
+- [x] 06-01-PLAN.md -- Install Recharts/date-fns, create data layer (types, time-series fetching, monthly P&L calculations, chart utilities)
+- [x] 06-02-PLAN.md -- Sales page UI with all chart sections, comparison tables, KPI summary, Top N tables, nav link
+- [x] 06-03-PLAN.md -- Visual and functional verification checkpoint
 
 ### Phase 7: Cash Flow & Liquidity
 **Goal**: User can view cash flow analysis with waterfall visualization and liquidity metrics

@@ -1,3 +1,17 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+status: unknown
+stopped_at: Completed 06-02-PLAN.md (Sales & Profitability Analysis Page)
+last_updated: "2026-03-21T05:26:41.517Z"
+progress:
+  total_phases: 10
+  completed_phases: 6
+  total_plans: 18
+  completed_plans: 18
+---
+
 # Project State
 
 ## Project Reference
@@ -5,20 +19,17 @@
 See: .planning/PROJECT.md (updated 2026-03-15)
 
 **Core value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
-**Current focus:** Phase 6 in progress — Sales & Profitability Analysis
+**Current focus:** Phase 06 — sales-profitability-analysis
 
 ## Current Position
 
-Phase: 6 of 10 (Sales & Profitability Analysis)
-Plan: 2 of 3 completed (06-02: Sales Page UI)
-Status: In Progress
-Last activity: 2026-03-17 — Completed 06-02 (sales & profitability analysis page)
-
-Progress: [██████░░░░] 67%
+Phase: 7
+Plan: Not started
 
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 17
 - Average duration: 9.88 minutes
 - Total execution time: 2.95 hours
@@ -35,6 +46,7 @@ Progress: [██████░░░░] 67%
 | 06 | 2 | 13 min | 6.5 min |
 
 **Recent Trend:**
+
 - Last 5 plans: 05-01 (4 min), 05-02 (3 min), 05-03 (N/A), 06-01 (5 min), 06-02 (8 min)
 - Trend: Slight increase due to UI complexity (06-02 was 11 components + page)
 
@@ -50,12 +62,14 @@ Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
 **From 06-02 (2026-03-17):**
+
 - Section ordering follows LOCKED decision: Ventas TON, Ventas MXN, Precio/kg, Utilidad Bruta, Margenes, Resultado Financiero
 - YTD view computes cumulative totals for absolute metrics (ventas_ton, ventas_mxn, gross_profit, financial_result) while keeping margins as period values
 - ComparisonTable includes YTD Total row by default (shows aggregate deltas and percentages)
 - Made selectors route-aware using usePathname() for reusability across /dashboard and /sales
 
 **From 06-01 (2026-03-17):**
+
 - Budget metric mapping for sales analysis: toneladas_vendidas (sales ton), ventas_mxn (revenue), utilidad_bruta (gross profit), precio_material (unit price)
 - EBITDA computed as Operating Income (depreciation not tracked separately in chart of accounts)
 - All sales queries use pagination helpers to handle Supabase 1000-row limit (full-year queries exceed limit)
@@ -63,6 +77,7 @@ Recent decisions affecting current work:
 - Monthly P&L computed as delta between current and prior month cumulative YTD trial balance
 
 **From 05-03 (2026-03-17):**
+
 - Unit Economics replaces Precio Promedio/kg as 5th KPI card (3 sub-values: Precio/kg, Costo/kg, Utilidad/kg)
 - Inventory card shows Planta + Fiscal breakdown in TON (converted from KGS)
 - Monthly P&L computed as delta between current and prior month trial balance (TB is cumulative YTD)
@@ -72,12 +87,14 @@ Recent decisions affecting current work:
 - Cross-segment parent detection: X00-000-000 is parent of X01..X99 accounts
 
 **From 05-02 (2026-03-17):**
+
 - Default scenario to 'Optimista' instead of 'Base' per user preference
 - Use URL search params for selector state to enable server-side re-rendering and shareable URLs
 - Implement direction-aware delta coloring (respects higher-is-better, lower-is-better, target-based semantics)
 - Handle null Select values with early return guard for type safety
 
 **From 05-01 (2026-03-16):**
+
 - Use manufacturing-sector benchmarks as default traffic light thresholds (25% gross margin, 1.5 liquidity, 0.5 debt ratio)
 - Support both budget-relative and absolute threshold KPIs in getTrafficLight function
 - Implement target-based direction for inventory KPI (variance in both directions is bad)
@@ -85,6 +102,7 @@ Recent decisions affecting current work:
 - Fetch prior year data conditionally (null if unavailable) for graceful handling of first-year operation
 
 **From 04-03 (2026-03-17):**
+
 - Use separate railway-cron/ directory for cron service with its own package.json (isolated from main app)
 - Fetch last 7 days by default, support BACKFILL=true env var for 3-year initial load
 - Exit with code 0 even on API failure to prevent Railway retry loops (graceful degradation)
@@ -93,6 +111,7 @@ Recent decisions affecting current work:
 - Use Banxico DD/MM/YYYY date format and FRED YYYY-MM-DD format in fetch logic
 
 **From 04-02 (2026-03-16):**
+
 - Parse month headers to auto-detect budget year from Excel date values (not hardcoded to 2026)
 - Query dim_period table and cache period_id lookups in Map for performance
 - Use METRIC_MAP to normalize Spanish metric names to snake_case for database consistency
@@ -100,6 +119,7 @@ Recent decisions affecting current work:
 - Set customer_id to null in sales_targets (matching will be done by RPC or left null)
 
 **From 03-03 (2026-03-16):**
+
 - 3-segment account code format: AAA-BBB-CCC where 000 segments determine hierarchy level
 - Level 1: 000-000-XXX (headers), Level 2: XXX-000-000, Level 3: XXX-YYY-000, Level 4: XXX-YYY-ZZZ
 - Activo Circulante = accounts 102-119, Activo Fijo = accounts 120+ (hardcoded ranges)
@@ -109,6 +129,7 @@ Recent decisions affecting current work:
 - Paginated RPC fetching with .range() to bypass PostgREST 1000-row default limit
 
 **From 03-02 (2026-03-16):**
+
 - Upload pipeline automatically extracts and classifies accounts/customers/products/families during Excel upload
 - Dimension extraction is additive and backward compatible - old uploads without dimension data still work
 - Fuzzy match confirmation shown during preview before final load (user must resolve customer duplicates)
@@ -117,6 +138,7 @@ Recent decisions affecting current work:
 - Mapping warning banner shows flagged account count with link to /catalog review page
 
 **From 03-01 (2026-03-16):**
+
 - Use fast-fuzzy with 85%/95% thresholds for customer deduplication (auto-match at 95%+, user confirmation at 85-95%)
 - Product codes use exact matching (SKU codes must match precisely, no fuzzy logic)
 - Accounts starting with digits 8/9/0 get LOW confidence and needsReview=true but are NOT blocked
@@ -125,6 +147,7 @@ Recent decisions affecting current work:
 - Family derivation replicates Excel formula: find first digit position, use 4-digit group if position <=3, else 2-digit group
 
 **From 02-04 (2026-03-16):**
+
 - Use year-based grouping for upload history (newest first)
 - Implement expandable rows for row count details
 - Show both successful and failed uploads in history
@@ -132,17 +155,20 @@ Recent decisions affecting current work:
 - Format periods in Spanish (e.g., "Enero 2026")
 
 **From 02-03 (2026-03-16):**
+
 - Use 2-step Server Action flow: validateAndPreview returns parsed data, confirmAndLoad receives it back (stateless)
 - Implement state machine for upload flow: idle → validating → preview → confirming → success/error
 - Update database types to include RPC functions (load_batch_data, delete_batch_data, get_upload_history) and row_counts JSONB field
 
 **From 02-01 (2026-03-16):**
+
 - Install xlsx from CDN tarball (https://cdn.sheetjs.com/xlsx-latest/) to avoid stale npm v0.18.5 with CVEs
 - Use position-based column mapping for all 4 Excel sheets (handles duplicate headers robustly)
 - Implement all-or-nothing validation: if any sheet fails, entire workbook rejected
 - Fixed shadcn/ui CSS initialization (removed invalid @imports and @apply directives)
 
 **From 02-02 (2026-03-15):**
+
 - Use FOR UPDATE row lock to prevent concurrent version increment race conditions
 - Hard delete old batch on re-upload (CASCADE removes fact rows) rather than soft delete
 - Store per-sheet row counts in JSONB for flexible history display
@@ -150,6 +176,7 @@ Recent decisions affecting current work:
 - Use COALESCE for numeric conversions to handle null values gracefully
 
 **From 01-02 (2026-03-15):**
+
 - Use NUMERIC(18,2) for all monetary amounts (saldo_*, mxn, total, neto_descuento, impuesto)
 - Use NUMERIC(12,2) for all weight/quantity columns (kgs, existencia)
 - Store 2-digit year as 4-digit (ano column) in sales_transactions for clarity
@@ -158,6 +185,7 @@ Recent decisions affecting current work:
 - Manual TypeScript type stub until Supabase local stack generates schema
 
 **From 01-01 (2026-03-16):**
+
 - Use BIGSERIAL for primary keys instead of UUID (simpler for internal app, better performance)
 - Skip RLS (Row Level Security) for Phase 1 (single-user app, can add in Phase 3 if needed)
 - Store parent and leaf accounts in same table with is_leaf flag (simpler than separate tables)
@@ -165,6 +193,7 @@ Recent decisions affecting current work:
 - Extend dim_period to 2018-2026 to support Ventas 8-year history
 
 **From PROJECT.md:**
+
 - Next.js + Recharts for frontend (pending)
 - Supabase as backend único (active - configured in 01-01)
 - Railway for hosting (pending)
@@ -183,11 +212,13 @@ None yet.
 ### Blockers/Concerns
 
 **Phase 3 production notes:**
+
 - Migration 00006 must be applied manually via Supabase Dashboard SQL Editor (CLI can't link to project)
 - Fact table linking (UPDATE statements joining facts to dimensions) was removed to avoid statement timeouts - this means dim_customer_id, dim_product_id etc. in fact tables may not be populated
 - This should be addressed in a future phase (possibly Phase 4 or 5) with background jobs or triggers
 
 **General:**
+
 - Manufacturing-specific ratio definitions may differ from general formulas (validate during Phase 5)
 - Production data volume for performance testing unknown (address in Phase 10)
 
@@ -201,13 +232,17 @@ Resume file: None
 ## Phase Completion Notes
 
 ### Phase 1 (Foundation & Database Schema)
+
 Complete with all 2 plans executed. Database infrastructure with versioned control tables and granular storage for all financial data types.
 
 ### Phase 2 (Excel ETL Pipeline)
+
 Complete with all 4 plans executed. Production-ready Excel ETL pipeline with multi-sheet validation, period detection, versioning, batch loading, and full upload lifecycle management.
 
 ### Phase 3 (Chart of Accounts & Catalogue)
+
 Complete with all 3 plans executed:
+
 - 03-01: Backend mapping libraries and database migration
 - 03-02: Upload pipeline integration with dimension extraction
 - 03-03: Catalog UI with tree/table views, inline editing, and extensive production debugging
@@ -215,7 +250,9 @@ Complete with all 3 plans executed:
 The account classification system handles the company's specific 3-segment code format (AAA-BBB-CCC), auto-creates synthetic parent accounts, hardcodes Activo Circulante/Fijo ranges, and provides manual Pasivo subcategory classification. User verified the complete flow works end-to-end.
 
 ### Phase 4 (Budget & External Data)
+
 Complete with all 3 plans executed:
+
 - 04-01: Database migrations for budget tables and external data storage with get_latest_external_data RPC
 - 04-02: Budget loading script parsing Excel sheets (Presupuesto, Meta Ventas) and storing in budget_balanza and sales_targets
 - 04-03: Railway cron service for Banxico FIX USD/MXN and FRED Brent/Gas fetching with navbar indicators
@@ -223,7 +260,9 @@ Complete with all 3 plans executed:
 Budget data can now be uploaded via script, and external data (exchange rates, commodity prices) is automatically fetched and displayed in navbar. Graceful degradation throughout (exit 0 on failure, show nothing in UI when unavailable). Railway deployment pending user setup.
 
 ### Phase 5 (Overview Dashboard)
+
 Complete with all 3 plans executed:
+
 - 05-01: KPI calculation engine (types, thresholds, calculations, data fetching, insights)
 - 05-02: Dashboard UI (KPI cards, grid layout, period/scenario/view selectors, insights section)
 - 05-03: Visual verification — user approved after extensive iterative bug fixing
