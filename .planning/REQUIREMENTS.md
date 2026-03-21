@@ -48,9 +48,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Capital Structure
 
-- [ ] **CAPT-01**: User can view financial balance sheet mapped from trial balance (activo/pasivo/capital with proper account mapping)
-- [ ] **CAPT-02**: User can view liabilities detail breakdown (corto plazo, largo plazo, proveedores, deuda bancaria)
-- [ ] **CAPT-03**: User can view solvency indicators and historical trends (razón de endeudamiento, apalancamiento, cobertura de intereses)
+- [x] **CAPT-01**: User can view financial balance sheet mapped from trial balance (activo/pasivo/capital with proper account mapping)
+- [x] **CAPT-02**: User can view liabilities detail breakdown (corto plazo, largo plazo, proveedores, deuda bancaria)
+- [x] **CAPT-03**: User can view solvency indicators and historical trends (razón de endeudamiento, apalancamiento, cobertura de intereses)
 
 ### Inventory
 
@@ -133,9 +133,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CASH-02 | Phase 7 | Complete |
 | CASH-03 | Phase 7 | Complete |
 | CASH-04 | Phase 7 | Complete |
-| CAPT-01 | Phase 8 | Pending |
-| CAPT-02 | Phase 8 | Pending |
-| CAPT-03 | Phase 8 | Pending |
+| CAPT-01 | Phase 8 | Complete |
+| CAPT-02 | Phase 8 | Complete |
+| CAPT-03 | Phase 8 | Complete |
 | INVT-01 | Phase 9 | Pending |
 | INVT-02 | Phase 9 | Pending |
 | VIZ-01 | Phase 10 | Pending |
