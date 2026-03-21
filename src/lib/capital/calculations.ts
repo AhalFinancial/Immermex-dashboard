@@ -51,16 +51,18 @@ export function computeBalanceSheet(
   } : null
 
   return {
-    activoCirculante,
-    activoFijo,
-    totalActivo,
-    pasivoCortoplazo,
-    pasivoLargoplazo,
-    totalPasivo,
-    capital,
-    totalPasivoCapital,
+    current: {
+      activoCirculante,
+      activoFijo,
+      totalActivo,
+      pasivoCortoplazo,
+      pasivoLargoplazo,
+      totalPasivo,
+      capital,
+      totalPasivoCapital,
+    },
     priorYear,
-  } as any
+  }
 }
 
 /**

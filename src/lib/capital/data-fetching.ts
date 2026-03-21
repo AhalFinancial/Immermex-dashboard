@@ -176,7 +176,7 @@ export async function fetchCapitalPageData(params: {
   }
 
   return {
-    balanceSheet: balanceSheet as any,
+    balanceSheet,
     solvencyMetrics,
     solvencySeries,
     liabilityAccounts,

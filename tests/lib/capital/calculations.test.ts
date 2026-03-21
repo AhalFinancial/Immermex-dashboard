@@ -8,19 +8,19 @@ describe('computeBalanceSheet', () => {
 
     // Expected values per fixtures comments:
     // activoCirculante = 500000 + 300000 + 200000 = 1000000
-    expect(result.activoCirculante).toBe(1000000)
+    expect(result.current.activoCirculante).toBe(1000000)
 
     // activoFijo = 800000 + 200000 = 1000000
-    expect(result.activoFijo).toBe(1000000)
+    expect(result.current.activoFijo).toBe(1000000)
 
     // pasivoCortoplazo = 150000 + 100000 + 50000 = 300000
-    expect(result.pasivoCortoplazo).toBe(300000)
+    expect(result.current.pasivoCortoplazo).toBe(300000)
 
     // pasivoLargoplazo = 300000 + 200000 = 500000
-    expect(result.pasivoLargoplazo).toBe(500000)
+    expect(result.current.pasivoLargoplazo).toBe(500000)
 
     // capital = 700000 + 500000 = 1200000
-    expect(result.capital).toBe(1200000)
+    expect(result.current.capital).toBe(1200000)
   })
 
   it('should return priorYear as null when priorYearTB is null', () => {
@@ -33,13 +33,13 @@ describe('computeBalanceSheet', () => {
     const result = computeBalanceSheet(mockCurrentTB, mockPriorYearTB)
 
     // totalActivo = 2000000
-    expect(result.totalActivo).toBe(2000000)
+    expect(result.current.totalActivo).toBe(2000000)
 
     // totalPasivoCapital = 800000 + 1200000 = 2000000
-    expect(result.totalPasivoCapital).toBe(2000000)
+    expect(result.current.totalPasivoCapital).toBe(2000000)
 
     // Accounting equation must balance
-    expect(result.totalPasivoCapital).toBe(result.totalActivo)
+    expect(result.current.totalPasivoCapital).toBe(result.current.totalActivo)
   })
 })
 
