@@ -143,10 +143,10 @@ export async function fetchCapitalPageData(params: {
   // Fetch liability accounts (200-299) with current + prior year balances
   const liabilityAccounts: LiabilityAccount[] = []
 
-  // Get unique liability account codes from current TB
+  // Get unique liability account codes from current TB (exclude zero-balance accounts)
   const liabilityCodes = new Set(
     currentTB
-      .filter((row) => row.cuenta_codigo.startsWith('2'))
+      .filter((row) => row.cuenta_codigo.startsWith('2') && row.saldo_final !== 0)
       .map((row) => row.cuenta_codigo)
   )
 
