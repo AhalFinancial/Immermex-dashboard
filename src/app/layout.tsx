@@ -48,6 +48,12 @@ export default function RootLayout({
                     Flujo
                   </Link>
                   <Link
+                    href="/capital"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Capital
+                  </Link>
+                  <Link
                     href="/catalog"
                     className="text-sm hover:text-primary transition-colors"
                   >
