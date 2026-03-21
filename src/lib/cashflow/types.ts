@@ -1,0 +1,86 @@
+import type { TrialBalanceRow } from '@/lib/kpi/calculations'
+
+/** Individual cash flow component with label for waterfall display */
+export interface CashFlowComponent {
+  label: string
+  value: number
+}
+
+/** Complete cash flow data for a single month (indirect method) */
+export interface CashFlowData {
+  month: number
+  // Operating activities
+  netIncome: number
+  wcAdjustments: {
+    deltaAR: number        // Change in Accounts Receivable (increase = cash outflow)
+    deltaInventory: number  // Change in Inventory (increase = cash outflow)
+    deltaAP: number        // Change in Accounts Payable (increase = cash inflow)
+  }
+  operatingCashFlow: number
+  // Investing activities
+  investingCashFlow: number // Fixed asset changes
+  // Financing activities
+  financingCashFlow: number // Debt/equity changes
+  // Totals
+  netCashFlow: number
+}
+
+/** Liquidity metrics from balance sheet (per D-05, D-06, D-07, D-08) */
+export interface LiquidityMetrics {
+  razonCirculante: number      // Current Assets / Current Liabilities
+  pruebaAcida: number          // (Current Assets - Inventory) / Current Liabilities (per D-07)
+  capitalDeTrabajo: number     // Current Assets - Current Liabilities (absolute MXN)
+  capitalDeTrabajoRatio: number // Working Capital / Total Assets (per D-08)
+}
+
+/** Break-even analysis (per D-09, D-10, D-11) */
+export interface BreakEvenData {
+  breakEvenMXN: number            // Fixed Costs / Contribution Margin Ratio
+  breakEvenTON: number            // Fixed Costs / Contribution per TON
+  actualRevenue: number           // Current period revenue
+  actualVolumeTON: number         // Current period sales in TON
+  contributionMarginRatio: number // (Revenue - Variable Costs) / Revenue
+  fixedCosts: number              // OpEx (600-699 per D-09)
+  variableCosts: number           // COGS (500-599 per D-09)
+  isAboveBreakEven: boolean       // revenue >= breakEvenMXN
+}
+
+/** Single bar in waterfall chart (per D-03A) */
+export interface WaterfallBar {
+  label: string
+  value: number
+  start: number
+  end: number
+  type: 'positive' | 'negative' | 'total'
+  range: [number, number]  // [low, high] for Recharts Bar dataKey
+}
+
+/** Monthly cash flow metric for time series charts (per D-03B) */
+export interface CashFlowMonthlyMetric {
+  month: number
+  month_name: string
+  actual: number | null
+  prior_year: number | null
+}
+
+/** 12-month liquidity series for sparklines (per D-05) */
+export interface LiquiditySeriesPoint {
+  month: number
+  razonCirculante: number
+  pruebaAcida: number
+  capitalDeTrabajo: number
+}
+
+/** Complete data bundle for the /cashflow page */
+export interface CashFlowPageData {
+  // Current month cash flow (for waterfall)
+  currentMonthCashFlow: CashFlowData | null
+  // Monthly series (for bar chart + table)
+  monthlyCashFlow: CashFlowMonthlyMetric[]
+  priorYearMonthlyCashFlow: CashFlowMonthlyMetric[]
+  // Liquidity
+  currentLiquidity: LiquidityMetrics
+  liquiditySeries: LiquiditySeriesPoint[]
+  // Break-even
+  breakEven: BreakEvenData
+}
