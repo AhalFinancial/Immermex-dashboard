@@ -82,6 +82,7 @@ export function TrendSection({
             tickLine={{ stroke: CHART_COLORS.axis }}
           />
           <YAxis
+            domain={['auto', 'auto']}
             label={{ value: yAxisLabel, angle: -90, position: 'insideLeft' }}
             tick={{ fill: CHART_COLORS.axis }}
             tickLine={{ stroke: CHART_COLORS.axis }}
