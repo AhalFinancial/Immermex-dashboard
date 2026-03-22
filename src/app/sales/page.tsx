@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { fetchAvailablePeriods } from '@/lib/kpi/data-fetching'
 import { fetchSalesTimeSeries, fetchTopClients, fetchTopProducts } from '@/lib/sales/data-fetching'
+import { fetchSalesAnalysisData } from '@/lib/sales/analysis-data'
 import { fetchFilterOptions } from '@/lib/filters/data-fetching'
 import { PeriodSelector } from '@/app/dashboard/components/PeriodSelector'
 import { ScenarioSelector } from '@/app/dashboard/components/ScenarioSelector'
@@ -11,6 +12,7 @@ import { TrendSection } from './components/TrendSection'
 import { TopClientsTable } from './components/TopClientsTable'
 import { TopProductsTable } from './components/TopProductsTable'
 import { EntityFilterBar } from '@/components/filters/EntityFilterBar'
+import { SalesAnalysisSection } from './components/SalesAnalysisSection'
 import type { MonthlyMetric } from '@/lib/sales/types'
 
 interface SalesPageProps {
@@ -65,11 +67,12 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
     const { year, month } = currentPeriod
 
     // Parallel data fetch
-    const [timeSeriesData, topClients, topProducts, filterOptions] = await Promise.all([
+    const [timeSeriesData, topClients, topProducts, filterOptions, analysisData] = await Promise.all([
       fetchSalesTimeSeries({ year, month, scenario }),
       fetchTopClients({ year, month }),
       fetchTopProducts({ year, month }),
       fetchFilterOptions({ year, month }),
+      fetchSalesAnalysisData({ year, month }),
     ])
 
     // For YTD view, compute cumulative totals for absolute metrics (only ventas_ton, ventas_mxn remain)
@@ -155,6 +158,9 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           <h2 className="text-xl font-bold mb-4">Top 10 Productos</h2>
           <TopProductsTable products={topProducts} />
         </div>
+
+        {/* Sales Analysis Section */}
+        <SalesAnalysisSection analysisData={analysisData} />
       </main>
     )
   } catch (error) {
