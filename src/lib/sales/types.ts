@@ -67,6 +67,9 @@ export interface TopClient {
 export interface TopFamilia {
   familia_name: string
   current_ton: number
+  current_mxn: number
   prior_year_ton: number
-  yoy_delta_pct: number
+  prior_year_mxn: number
+  yoy_delta_ton_pct: number
+  yoy_delta_mxn_pct: number
 }

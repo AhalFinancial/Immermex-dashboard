@@ -442,20 +442,21 @@ export async function fetchTopFamilias(params: {
   }
 
   // Aggregate by familia
-  const familiaMap: Record<string, { name: string; kgs: number }> = {}
+  const familiaMap: Record<string, { name: string; kgs: number; mxn: number }> = {}
   for (const row of currentRows) {
     const familiaCode = row.familia || 'Sin Familia'
     const name = familiaNames[familiaCode] || familiaCode
     if (!familiaMap[familiaCode]) {
-      familiaMap[familiaCode] = { name, kgs: 0 }
+      familiaMap[familiaCode] = { name, kgs: 0, mxn: 0 }
     }
     familiaMap[familiaCode].kgs += row.kgs || 0
+    familiaMap[familiaCode].mxn += row.mxn || 0
   }
 
-  // Sort by kgs descending, take top 10
+  // Sort by mxn descending, take top 10
   const topFamilias = Object.entries(familiaMap)
-    .map(([code, { name, kgs }]) => ({ code, name, kgs }))
-    .sort((a, b) => b.kgs - a.kgs)
+    .map(([code, { name, kgs, mxn }]) => ({ code, name, kgs, mxn }))
+    .sort((a, b) => b.mxn - a.mxn)
     .slice(0, 10)
 
   // Fetch prior year sales for same months — paginated
@@ -466,23 +467,32 @@ export async function fetchTopFamilias(params: {
   })
 
   // Aggregate prior year by familia
-  const priorFamiliaMap: Record<string, number> = {}
+  const priorFamiliaMap: Record<string, { kgs: number; mxn: number }> = {}
   for (const row of priorRows) {
     const familiaCode = row.familia || 'Sin Familia'
-    priorFamiliaMap[familiaCode] = (priorFamiliaMap[familiaCode] || 0) + (row.kgs || 0)
+    if (!priorFamiliaMap[familiaCode]) {
+      priorFamiliaMap[familiaCode] = { kgs: 0, mxn: 0 }
+    }
+    priorFamiliaMap[familiaCode].kgs += row.kgs || 0
+    priorFamiliaMap[familiaCode].mxn += row.mxn || 0
   }
 
   // Build TopFamilia[] with YoY deltas
   return topFamilias.map((current) => {
-    const priorKgs = priorFamiliaMap[current.code] || 0
-    const yoy_delta_pct =
-      priorKgs > 0 ? ((current.kgs - priorKgs) / priorKgs) * 100 : 0
+    const prior = priorFamiliaMap[current.code] || { kgs: 0, mxn: 0 }
+    const yoy_delta_ton_pct =
+      prior.kgs > 0 ? ((current.kgs - prior.kgs) / prior.kgs) * 100 : 0
+    const yoy_delta_mxn_pct =
+      prior.mxn > 0 ? ((current.mxn - prior.mxn) / prior.mxn) * 100 : 0
 
     return {
       familia_name: current.name,
       current_ton: current.kgs / 1000,
-      prior_year_ton: priorKgs / 1000,
-      yoy_delta_pct,
+      current_mxn: current.mxn,
+      prior_year_ton: prior.kgs / 1000,
+      prior_year_mxn: prior.mxn,
+      yoy_delta_ton_pct,
+      yoy_delta_mxn_pct,
     }
   })
 }
