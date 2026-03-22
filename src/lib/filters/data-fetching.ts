@@ -25,11 +25,11 @@ export async function fetchFilterOptions(params: {
   const { year } = params
   const supabase = await createClient()
 
-  // Fetch sales transactions for the year (paginated) to extract clients and anchos
+  // Fetch sales transactions for the year (paginated) to extract clients and medidas
   const salesRows: Array<{
     cliente: string | null
     codigo: string | null
-    ancho: string | null
+    medida: string | null
   }> = []
 
   let offset = 0
@@ -38,7 +38,7 @@ export async function fetchFilterOptions(params: {
   while (hasMore) {
     const { data, error } = await supabase
       .from('sales_transactions')
-      .select('cliente, codigo, ancho')
+      .select('cliente, codigo, medida')
       .eq('ano', year)
       .range(offset, offset + PAGE_SIZE - 1)
 
@@ -46,7 +46,7 @@ export async function fetchFilterOptions(params: {
     const rows = (data || []) as Array<{
       cliente: string | null
       codigo: string | null
-      ancho: string | null
+      medida: string | null
     }>
     salesRows.push(...rows)
     hasMore = rows.length === PAGE_SIZE
@@ -60,10 +60,10 @@ export async function fetchFilterOptions(params: {
   }
   const clients = Array.from(clientSet).sort()
 
-  // Extract unique anchos (non-null, sorted)
+  // Extract unique anchos/medidas (non-null, sorted)
   const anchoSet = new Set<string>()
   for (const row of salesRows) {
-    if (row.ancho) anchoSet.add(row.ancho)
+    if (row.medida) anchoSet.add(row.medida)
   }
   const anchos = Array.from(anchoSet).sort()
 

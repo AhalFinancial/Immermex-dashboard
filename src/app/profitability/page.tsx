@@ -275,8 +275,13 @@ export default async function ProfitabilityPage({ searchParams }: ProfitabilityP
         <BreakEvenSection breakEven={cashFlowData.breakEven} />
       </main>
     )
-  } catch (error) {
-    console.error('Profitability page error:', error)
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message: unknown }).message)
+        : JSON.stringify(error)
+    console.error('Profitability page error:', errMsg, error)
     return (
       <main className="container mx-auto px-4 py-6">
         <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
@@ -284,7 +289,7 @@ export default async function ProfitabilityPage({ searchParams }: ProfitabilityP
             Error al cargar datos de rentabilidad
           </h1>
           <p className="text-muted-foreground">
-            {error instanceof Error ? error.message : 'Error desconocido'}
+            {errMsg}
           </p>
         </div>
       </main>
