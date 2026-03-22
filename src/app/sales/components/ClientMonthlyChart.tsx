@@ -1,6 +1,6 @@
 'use client'
 
-// Client Monthly Chart: Stacked bars by familia for selected client
+// Client Monthly Chart: Stacked bars by familia for selected client + prior year column
 
 import { useMemo } from 'react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
@@ -9,6 +9,7 @@ import { CHART_COLORS } from '@/lib/charts/colors'
 
 interface ClientMonthlyChartProps {
   data: Array<{ month: number; familia: string; tons: number }>
+  priorYearData?: Array<{ month: number; tons: number }>
   clientName: string
 }
 
@@ -25,7 +26,7 @@ const FAMILIA_COLORS = [
   '#14b8a6', // teal-500
 ]
 
-export function ClientMonthlyChart({ data, clientName }: ClientMonthlyChartProps) {
+export function ClientMonthlyChart({ data, priorYearData, clientName }: ClientMonthlyChartProps) {
   const familiaValues = useMemo(() => {
     return Array.from(new Set(data.map((d) => d.familia))).sort()
   }, [data])
@@ -44,9 +45,13 @@ export function ClientMonthlyChart({ data, clientName }: ClientMonthlyChartProps
         monthData[familia] = entry ? entry.tons : 0
       }
 
+      // Add prior year total
+      const pyEntry = priorYearData?.find((d) => d.month === month)
+      monthData['Año Anterior'] = pyEntry ? pyEntry.tons : 0
+
       return monthData
     })
-  }, [data, familiaValues])
+  }, [data, familiaValues, priorYearData])
 
   return (
     <ResponsiveContainer width="100%" height={380}>
@@ -75,10 +80,15 @@ export function ClientMonthlyChart({ data, clientName }: ClientMonthlyChartProps
           <Bar
             key={familia}
             dataKey={familia}
-            stackId="a"
+            stackId="current"
             fill={FAMILIA_COLORS[index % FAMILIA_COLORS.length]}
           />
         ))}
+        <Bar
+          dataKey="Año Anterior"
+          fill={CHART_COLORS.prior_year || '#94a3b8'}
+          opacity={0.6}
+        />
       </BarChart>
     </ResponsiveContainer>
   )

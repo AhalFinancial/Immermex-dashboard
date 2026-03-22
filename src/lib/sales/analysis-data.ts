@@ -6,8 +6,10 @@ import { createClient } from '@/lib/supabase/server'
 const PAGE_SIZE = 1000
 
 export interface SalesAnalysisData {
-  // For client monthly chart: month x familia breakdown by client
+  // For client monthly chart: month x familia breakdown by client (with PY total)
   clientMonthlyByFamilia: Record<string, Array<{ month: number; familia: string; tons: number }>>
+  // Prior year total tons per client per month (for overlay column)
+  clientPriorYearMonthly: Record<string, Array<{ month: number; tons: number }>>
   // For family monthly chart: month x client breakdown by family (with PY comparison)
   familyMonthlyByClient: Record<string, Array<{ month: number; client: string; tons: number; priorYearTons: number }>>
   // For heatmap: ancho x familia intensity grid by client
@@ -181,6 +183,25 @@ export async function fetchSalesAnalysisData(params: {
     }
   }
 
+  // 1b. Client Prior Year Monthly totals (all familias combined)
+  const clientPriorYearMonthly: Record<string, Array<{ month: number; tons: number }>> = {}
+
+  for (const row of priorRows) {
+    const client = row.cliente || 'Unknown'
+    const tons = (row.kgs || 0) / 1000
+
+    if (!clientPriorYearMonthly[client]) {
+      clientPriorYearMonthly[client] = []
+    }
+
+    const existing = clientPriorYearMonthly[client].find((e) => e.month === row.mes)
+    if (existing) {
+      existing.tons += tons
+    } else {
+      clientPriorYearMonthly[client].push({ month: row.mes, tons })
+    }
+  }
+
   // 2. Family Monthly by Client: { familia: [{ month, client, tons, priorYearTons }] }
   const familyMonthlyByClient: Record<string, Array<{ month: number; client: string; tons: number; priorYearTons: number }>> = {}
 
@@ -250,6 +271,7 @@ export async function fetchSalesAnalysisData(params: {
 
   return {
     clientMonthlyByFamilia,
+    clientPriorYearMonthly,
     familyMonthlyByClient,
     clientHeatmapData,
     uniqueClients,

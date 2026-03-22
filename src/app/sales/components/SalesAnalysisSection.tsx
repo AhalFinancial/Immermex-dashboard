@@ -90,6 +90,7 @@ export function SalesAnalysisSection({ analysisData }: SalesAnalysisSectionProps
               </h3>
               <ClientMonthlyChart
                 data={analysisData.clientMonthlyByFamilia[selectedClient]}
+                priorYearData={analysisData.clientPriorYearMonthly?.[selectedClient]}
                 clientName={selectedClient}
               />
             </div>
