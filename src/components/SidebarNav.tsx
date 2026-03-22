@@ -44,7 +44,7 @@ export function SidebarNav() {
   }
 
   return (
-    <aside className="group fixed left-0 top-0 h-screen w-12 hover:w-48 bg-background border-r transition-all duration-200 flex flex-col">
+    <aside className="group fixed left-0 top-0 h-screen w-12 hover:w-48 bg-background border-r transition-all duration-200 flex flex-col z-40">
       {/* Logo */}
       <div className="p-3 border-b">
         <div className="flex items-center gap-2">
