@@ -145,7 +145,8 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           yAxisLabel="MXN/kg"
           valueUnit="currency"
           series={[
-            { key: 'actual', name: 'Real', color: '#3b82f6' },
+            { key: 'actual', name: 'Precio/kg', color: '#3b82f6' },
+            { key: 'costo_kg', name: 'Costo/kg', color: '#ef4444' },
             { key: 'presupuesto', name: 'Presupuesto', color: '#93c5fd' },
           ]}
         />

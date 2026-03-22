@@ -284,14 +284,17 @@ export async function fetchSalesTimeSeries(params: {
   const budgetPrecioFlat = budgetPrecioCount > 0 ? budgetPrecioSum / budgetPrecioCount : null
 
   // Build rolling 12-month precio_kg: prior year (month+1..12) + current year (1..month)
-  const precio_kg_rolling12: Array<{ month_name: string; actual: number | null; presupuesto: number | null }> = []
+  const precio_kg_rolling12: Array<{ month_name: string; actual: number | null; costo_kg: number | null; presupuesto: number | null }> = []
   // Prior year months after current month
   for (let m = month + 1; m <= 12; m++) {
     const sales = priorSalesByMonth[m] || { kgs: 0, mxn: 0 }
     const precio = sales.kgs > 0 ? sales.mxn / sales.kgs : null
+    const priorPL = priorPLSeries.find((pl) => pl.month === m)
+    const costoKg = priorPL && sales.kgs > 0 ? priorPL.cogs / sales.kgs : null
     precio_kg_rolling12.push({
       month_name: `${getSpanishMonthAbbr(m)} ${String(year - 1).slice(2)}`,
       actual: precio,
+      costo_kg: costoKg,
       presupuesto: budgetPrecioFlat,
     })
   }
@@ -299,9 +302,12 @@ export async function fetchSalesTimeSeries(params: {
   for (let m = 1; m <= month; m++) {
     const sales = currentSalesByMonth[m] || { kgs: 0, mxn: 0 }
     const precio = sales.kgs > 0 ? sales.mxn / sales.kgs : null
+    const currentPL = currentPLSeries.find((pl) => pl.month === m)
+    const costoKg = currentPL && sales.kgs > 0 ? currentPL.cogs / sales.kgs : null
     precio_kg_rolling12.push({
       month_name: `${getSpanishMonthAbbr(m)} ${String(year).slice(2)}`,
       actual: precio,
+      costo_kg: costoKg,
       presupuesto: budgetPrecioFlat,
     })
   }
