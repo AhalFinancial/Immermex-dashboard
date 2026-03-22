@@ -246,6 +246,49 @@ export async function fetchSalesAnalysisData(params: {
     }
   }
 
+  // 2b. Collapse to Top 5 clients + "Otros" per familia
+  for (const familia of Object.keys(familyMonthlyByClient)) {
+    const entries = familyMonthlyByClient[familia]
+
+    // Sum total current year tons per client across all months
+    const clientTotals: Record<string, number> = {}
+    for (const e of entries) {
+      clientTotals[e.client] = (clientTotals[e.client] || 0) + e.tons
+    }
+
+    // Find top 5 clients by total volume
+    const top5 = Object.entries(clientTotals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name]) => name)
+    const top5Set = new Set(top5)
+
+    // Rebuild entries: keep top 5 as-is, merge rest into "Otros"
+    const collapsed: Array<{ month: number; client: string; tons: number; priorYearTons: number }> = []
+    const otrosMap: Record<number, { tons: number; priorYearTons: number }> = {}
+
+    for (const e of entries) {
+      if (top5Set.has(e.client)) {
+        collapsed.push(e)
+      } else {
+        if (!otrosMap[e.month]) {
+          otrosMap[e.month] = { tons: 0, priorYearTons: 0 }
+        }
+        otrosMap[e.month].tons += e.tons
+        otrosMap[e.month].priorYearTons += e.priorYearTons
+      }
+    }
+
+    // Add "Otros" entries for months that have data
+    for (const [month, totals] of Object.entries(otrosMap)) {
+      if (totals.tons > 0 || totals.priorYearTons > 0) {
+        collapsed.push({ month: Number(month), client: 'Otros', ...totals })
+      }
+    }
+
+    familyMonthlyByClient[familia] = collapsed
+  }
+
   // 3. Client Heatmap Data: { client: [{ ancho, familia, tons }] }
   const clientHeatmapData: Record<string, Array<{ ancho: string; familia: string; tons: number }>> = {}
 
