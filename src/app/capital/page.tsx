@@ -7,6 +7,7 @@ import { BalanceSheetTable } from './components/BalanceSheetTable'
 import { CompositionBars } from './components/CompositionBars'
 import { LiabilitiesDetail } from './components/LiabilitiesDetail'
 import { SolvencyTrendSection } from './components/SolvencyTrendSection'
+import { CapitalComparisonBars } from './components/CapitalComparisonBars'
 
 interface CapitalPageProps {
   searchParams: Promise<{
@@ -71,6 +72,24 @@ export default async function CapitalPage({ searchParams }: CapitalPageProps) {
         <SolvencySummary
           metrics={capitalData.solvencyMetrics}
           series={capitalData.solvencySeries}
+        />
+
+        {/* Comparison Bars (Real vs PY) */}
+        <CapitalComparisonBars
+          currentData={{
+            totalAssets: capitalData.balanceSheet.current.totalActivo,
+            totalLiabilities: capitalData.balanceSheet.current.totalPasivo,
+            equity: capitalData.balanceSheet.current.capital,
+          }}
+          priorYearData={
+            capitalData.balanceSheet.priorYear
+              ? {
+                  totalAssets: capitalData.balanceSheet.priorYear.totalActivo,
+                  totalLiabilities: capitalData.balanceSheet.priorYear.totalPasivo,
+                  equity: capitalData.balanceSheet.priorYear.capital,
+                }
+              : null
+          }
         />
 
         {/* Balance Sheet Table */}

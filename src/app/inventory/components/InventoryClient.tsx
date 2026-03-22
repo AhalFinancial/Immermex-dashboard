@@ -5,6 +5,7 @@ import { InventoryKPIs } from './InventoryKPIs'
 import { FilterBar } from './FilterBar'
 import { PlantInventorySection } from './PlantInventorySection'
 import { FiscalInventorySection } from './FiscalInventorySection'
+import { InventoryComparisonBars } from './InventoryComparisonBars'
 import type {
   PlantInventoryRow,
   FiscalInventoryRow,
@@ -60,6 +61,24 @@ export function InventoryClient({ plantRows, fiscalRows, kpis }: InventoryClient
     <div className="space-y-8">
       {/* KPI strip */}
       <InventoryKPIs kpis={kpis} />
+
+      {/* Comparison Bars (Real vs PY) */}
+      <InventoryComparisonBars
+        currentTotals={{
+          plantTon: kpis.plantTON,
+          fiscalTon: kpis.fiscalTON,
+          totalTon: kpis.totalTON,
+        }}
+        priorYearTotals={
+          kpis.priorYear
+            ? {
+                plantTon: kpis.priorYear.plantTON,
+                fiscalTon: kpis.priorYear.fiscalTON,
+                totalTon: kpis.priorYear.totalTON,
+              }
+            : null
+        }
+      />
 
       {/* Global filter bar */}
       <FilterBar
