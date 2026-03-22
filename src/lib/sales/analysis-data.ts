@@ -85,14 +85,14 @@ async function fetchFamilyDimensions(): Promise<Record<string, string>> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('dim_family')
-    .select('codigo, nombre')
+    .select('familia_codigo, descripcion')
 
   if (error) throw error
-  const families = (data || []) as Array<{ codigo: string; nombre: string | null }>
+  const families = (data || []) as Array<{ familia_codigo: string; descripcion: string | null }>
 
   const familyMap: Record<string, string> = {}
   for (const f of families) {
-    familyMap[f.codigo] = f.nombre || f.codigo
+    familyMap[f.familia_codigo] = f.descripcion || f.familia_codigo
   }
   return familyMap
 }
