@@ -61,14 +61,14 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **VIZ-01**: Dashboard displays bar charts comparing Real vs Presupuesto vs Prior Year for key metrics
 - [x] **VIZ-02**: Dashboard displays cumulative monthly trend lines (YTD accumulation)
-- [ ] **VIZ-03**: Dashboard provides drill-down tables by client and product for sales and profitability data
+- [x] **VIZ-03**: Dashboard provides drill-down tables by client and product for sales and profitability data
 - [ ] **VIZ-04**: Dashboard provides inline report-style presentation view that mirrors the format of the current monthly financial report
 
 ### Filters & Navigation
 
 - [x] **FILT-01**: User can filter by period (month/year) and toggle between YTD and monthly views
 - [x] **FILT-02**: User can filter by budget scenario (Base/Optimista/Pesimista) globally across all views
-- [ ] **FILT-03**: User can filter by client, product family, and product across sales and profitability views
+- [x] **FILT-03**: User can filter by client, product family, and product across sales and profitability views
 
 ## v2 Requirements
 
@@ -140,11 +140,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INVT-02 | Phase 9 | Complete |
 | VIZ-01 | Phase 10 | Complete |
 | VIZ-02 | Phase 10 | Complete |
-| VIZ-03 | Phase 10 | Pending |
+| VIZ-03 | Phase 10 | Complete |
 | VIZ-04 | Phase 10 | Pending |
 | FILT-01 | Phase 10 | Complete |
 | FILT-02 | Phase 10 | Complete |
-| FILT-03 | Phase 10 | Pending |
+| FILT-03 | Phase 10 | Complete |
 
 **Coverage:**
 - v1 requirements: 36 total
