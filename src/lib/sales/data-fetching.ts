@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { TrialBalanceRow } from '@/lib/kpi/calculations'
 import type { SalesTimeSeriesData, MonthlyPL, TopClient, TopFamilia } from './types'
 import { computeMonthlyPLSeries } from './calculations'
-import { getSpanishMonthName } from '@/lib/charts/formatters'
+import { getSpanishMonthName, getSpanishMonthAbbr } from '@/lib/charts/formatters'
 
 const PAGE_SIZE = 1000
 
