@@ -1,16 +1,16 @@
 import Link from 'next/link'
 import { fetchAvailablePeriods } from '@/lib/kpi/data-fetching'
 import { fetchSalesTimeSeries, fetchTopClients, fetchTopProducts } from '@/lib/sales/data-fetching'
+import { fetchFilterOptions } from '@/lib/filters/data-fetching'
 import { PeriodSelector } from '@/app/dashboard/components/PeriodSelector'
 import { ScenarioSelector } from '@/app/dashboard/components/ScenarioSelector'
 import { ViewToggle } from '@/app/dashboard/components/ViewToggle'
-import { SalesKPISummary } from './components/SalesKPISummary'
-import { GroupedBarSection } from './components/GroupedBarSection'
+import { ComboChart } from '@/components/charts/ComboChart'
 import { ComparisonTable } from './components/ComparisonTable'
 import { TrendSection } from './components/TrendSection'
 import { TopClientsTable } from './components/TopClientsTable'
 import { TopProductsTable } from './components/TopProductsTable'
-import { CHART_COLORS } from '@/lib/charts/colors'
+import { EntityFilterBar } from '@/components/filters/EntityFilterBar'
 import type { MonthlyMetric } from '@/lib/sales/types'
 
 interface SalesPageProps {
@@ -18,6 +18,10 @@ interface SalesPageProps {
     period?: string
     scenario?: string
     view?: string
+    client?: string
+    familia?: string
+    product?: string
+    ancho?: string
   }>
 }
 
@@ -61,58 +65,41 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
     const { year, month } = currentPeriod
 
     // Parallel data fetch
-    const [timeSeriesData, topClients, topProducts] = await Promise.all([
+    const [timeSeriesData, topClients, topProducts, filterOptions] = await Promise.all([
       fetchSalesTimeSeries({ year, month, scenario }),
       fetchTopClients({ year, month }),
       fetchTopProducts({ year, month }),
+      fetchFilterOptions({ year, month }),
     ])
 
-    // For YTD view, compute cumulative totals for absolute metrics
+    // For YTD view, compute cumulative totals for absolute metrics (only ventas_ton, ventas_mxn remain)
     const processedData =
       view === 'ytd'
         ? {
             ventas_ton: computeYTD(timeSeriesData.ventas_ton),
             ventas_mxn: computeYTD(timeSeriesData.ventas_mxn),
-            gross_profit: computeYTD(timeSeriesData.gross_profit),
-            financial_result: computeYTD(timeSeriesData.financial_result),
-            // Margins and price are period-end values (not cumulative)
-            gross_margin_pct: timeSeriesData.gross_margin_pct,
             precio_kg: timeSeriesData.precio_kg,
-            operating_margin: timeSeriesData.operating_margin,
-            ebitda_margin: timeSeriesData.ebitda_margin,
-            net_margin: timeSeriesData.net_margin,
           }
-        : timeSeriesData
+        : {
+            ventas_ton: timeSeriesData.ventas_ton,
+            ventas_mxn: timeSeriesData.ventas_mxn,
+            precio_kg: timeSeriesData.precio_kg,
+          }
 
-    // Extract latest month with actual data for summary cards
-    const lastActual = (arr: typeof processedData.ventas_ton) =>
-      [...arr].reverse().find((item) => item.actual !== null)?.actual ?? 0
-    const latestVentasTon = lastActual(processedData.ventas_ton)
-    const latestVentasMxn = lastActual(processedData.ventas_mxn)
-    const latestGrossMarginPct = lastActual(processedData.gross_margin_pct)
-    const latestPrecioKg = lastActual(processedData.precio_kg)
-    const latestOperatingMargin = lastActual(processedData.operating_margin)
-    const latestNetMargin = lastActual(processedData.net_margin)
-
-    // Prepare multi-series margins data for TrendSection
-    const marginsData = processedData.operating_margin.map((item, idx) => ({
-      month_name: item.month_name,
-      operating: item.actual,
-      ebitda: processedData.ebitda_margin[idx]?.actual || 0,
-      net: processedData.net_margin[idx]?.actual || 0,
-    }))
-
-    const marginsSeries = [
-      { key: 'operating', name: 'Margen Operativo', color: CHART_COLORS.operating },
-      { key: 'ebitda', name: 'Margen EBITDA', color: CHART_COLORS.ebitda },
-      { key: 'net', name: 'Margen Neto', color: CHART_COLORS.net },
-    ]
+    // Build cascade options for entity filter bar
+    const cascadeOptions = {
+      allClients: filterOptions.clients,
+      allFamilias: filterOptions.familias,
+      allProducts: filterOptions.products,
+      allAnchos: filterOptions.anchos,
+      salesData: [], // Client-side cascading uses product data, not sales data
+    }
 
     return (
       <main className="container mx-auto px-4 py-6">
         {/* Header with title and selectors */}
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold">Ventas y Rentabilidad</h1>
+          <h1 className="text-2xl font-bold">Analisis de Ventas</h1>
           <div className="flex items-center gap-4">
             <ViewToggle current={view} />
             <PeriodSelector
@@ -123,35 +110,32 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           </div>
         </div>
 
-        {/* KPI Summary Cards */}
-        <SalesKPISummary
-          ventasTon={latestVentasTon}
-          ventasMxn={latestVentasMxn}
-          grossMarginPct={latestGrossMarginPct}
-          precioKg={latestPrecioKg}
-          operatingMarginPct={latestOperatingMargin}
-          netMarginPct={latestNetMargin}
-        />
+        {/* Entity Filter Bar */}
+        <div className="mb-6">
+          <EntityFilterBar cascadeOptions={cascadeOptions} />
+        </div>
 
-        {/* Section 1: Ventas TON (SALE-01) */}
-        <GroupedBarSection
+        {/* Section 1: Ventas TON */}
+        <ComboChart
           title="Ventas en Toneladas"
           data={processedData.ventas_ton}
           yAxisLabel="TON"
           valueUnit="weight"
+          view={view as 'mensual' | 'ytd'}
         />
         <ComparisonTable data={processedData.ventas_ton} valueUnit="weight" />
 
-        {/* Section 2: Ventas MXN (SALE-02) */}
-        <GroupedBarSection
+        {/* Section 2: Ventas MXN */}
+        <ComboChart
           title="Ventas en MXN"
           data={processedData.ventas_mxn}
           yAxisLabel="MXN"
           valueUnit="currency"
+          view={view as 'mensual' | 'ytd'}
         />
         <ComparisonTable data={processedData.ventas_mxn} valueUnit="currency" />
 
-        {/* Section 3: Precio Promedio/kg (SALE-05) */}
+        {/* Section 3: Precio Promedio/kg */}
         <TrendSection
           title="Precio Promedio por Kilogramo"
           data={processedData.precio_kg}
@@ -159,59 +143,6 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           valueUnit="currency"
         />
         <ComparisonTable data={processedData.precio_kg} valueUnit="currency" />
-
-        {/* Section 4: Utilidad Bruta (SALE-03) */}
-        <GroupedBarSection
-          title="Utilidad Bruta"
-          data={processedData.gross_profit}
-          yAxisLabel="MXN"
-          valueUnit="currency"
-        />
-        <ComparisonTable data={processedData.gross_profit} valueUnit="currency" />
-
-        {/* Section 5: Margenes de Rentabilidad (SALE-06) */}
-        <TrendSection
-          title="Márgenes de Rentabilidad"
-          data={marginsData}
-          yAxisLabel="Porcentaje"
-          valueUnit="percentage"
-          series={marginsSeries}
-        />
-        <div className="space-y-8 mb-12">
-          <div>
-            <h3 className="text-md font-semibold mb-2">Margen Operativo</h3>
-            <ComparisonTable
-              data={processedData.operating_margin}
-              valueUnit="percentage"
-            />
-          </div>
-          <div>
-            <h3 className="text-md font-semibold mb-2">Margen EBITDA</h3>
-            <ComparisonTable
-              data={processedData.ebitda_margin}
-              valueUnit="percentage"
-            />
-          </div>
-          <div>
-            <h3 className="text-md font-semibold mb-2">Margen Neto</h3>
-            <ComparisonTable
-              data={processedData.net_margin}
-              valueUnit="percentage"
-            />
-          </div>
-        </div>
-
-        {/* Section 6: Resultado Financiero (SALE-04) */}
-        <TrendSection
-          title="Resultado Financiero"
-          data={processedData.financial_result}
-          yAxisLabel="MXN"
-          valueUnit="currency"
-        />
-        <ComparisonTable
-          data={processedData.financial_result}
-          valueUnit="currency"
-        />
 
         {/* Top Clients Table */}
         <div className="mb-12">
