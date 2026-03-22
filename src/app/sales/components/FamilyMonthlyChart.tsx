@@ -61,9 +61,8 @@ export function FamilyMonthlyChart({ data, familyName }: FamilyMonthlyChartProps
   }, [data])
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-lg font-semibold">Ventas por Familia: {familyName}</h3>
-      <ResponsiveContainer width="100%" height={400}>
+    <div>
+      <ResponsiveContainer width="100%" height={380}>
         <BarChart data={chartData}>
           <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
           <XAxis

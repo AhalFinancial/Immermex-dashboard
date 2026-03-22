@@ -6,8 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 const PAGE_SIZE = 1000
 
 export interface SalesAnalysisData {
-  // For client monthly chart: month x ancho breakdown by client
-  clientMonthlyByAncho: Record<string, Array<{ month: number; ancho: string; tons: number }>>
+  // For client monthly chart: month x familia breakdown by client
+  clientMonthlyByFamilia: Record<string, Array<{ month: number; familia: string; tons: number }>>
   // For family monthly chart: month x client breakdown by family (with PY comparison)
   familyMonthlyByClient: Record<string, Array<{ month: number; client: string; tons: number; priorYearTons: number }>>
   // For heatmap: ancho x familia intensity grid by client
@@ -158,26 +158,26 @@ export async function fetchSalesAnalysisData(params: {
   const uniqueClients = Array.from(clientsSet).sort()
   const uniqueFamilias = Array.from(familiasSet).sort()
 
-  // 1. Client Monthly by Ancho: { client: [{ month, ancho, tons }] }
-  const clientMonthlyByAncho: Record<string, Array<{ month: number; ancho: string; tons: number }>> = {}
+  // 1. Client Monthly by Familia: { client: [{ month, familia, tons }] }
+  const clientMonthlyByFamilia: Record<string, Array<{ month: number; familia: string; tons: number }>> = {}
 
   for (const row of currentRows) {
     const client = row.cliente || 'Unknown'
-    const ancho = normalizeAncho(row.medida)
+    const familia = row.familia || 'Sin Familia'
     const tons = (row.kgs || 0) / 1000
 
-    if (!clientMonthlyByAncho[client]) {
-      clientMonthlyByAncho[client] = []
+    if (!clientMonthlyByFamilia[client]) {
+      clientMonthlyByFamilia[client] = []
     }
 
-    // Find existing entry for this month + ancho
-    const existing = clientMonthlyByAncho[client].find(
-      (e) => e.month === row.mes && e.ancho === ancho
+    // Find existing entry for this month + familia
+    const existing = clientMonthlyByFamilia[client].find(
+      (e) => e.month === row.mes && e.familia === familia
     )
     if (existing) {
       existing.tons += tons
     } else {
-      clientMonthlyByAncho[client].push({ month: row.mes, ancho, tons })
+      clientMonthlyByFamilia[client].push({ month: row.mes, familia, tons })
     }
   }
 
@@ -249,7 +249,7 @@ export async function fetchSalesAnalysisData(params: {
   }
 
   return {
-    clientMonthlyByAncho,
+    clientMonthlyByFamilia,
     familyMonthlyByClient,
     clientHeatmapData,
     uniqueClients,
