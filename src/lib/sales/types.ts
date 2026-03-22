@@ -22,7 +22,7 @@ export interface SalesTimeSeriesData {
   gross_profit: MonthlyMetric[]
   gross_margin_pct: MonthlyMetric[]
   precio_kg: MonthlyMetric[]
-  precio_kg_rolling12: Array<{ month_name: string; actual: number | null }>
+  precio_kg_rolling12: Array<{ month_name: string; actual: number | null; presupuesto: number | null }>
   operating_margin: MonthlyMetric[]
   ebitda_margin: MonthlyMetric[]
   net_margin: MonthlyMetric[]

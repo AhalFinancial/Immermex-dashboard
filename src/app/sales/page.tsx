@@ -144,7 +144,10 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           data={timeSeriesData.precio_kg_rolling12}
           yAxisLabel="MXN/kg"
           valueUnit="currency"
-          series={[{ key: 'actual', name: 'Precio/kg', color: '#3b82f6' }]}
+          series={[
+            { key: 'actual', name: 'Real', color: '#3b82f6' },
+            { key: 'presupuesto', name: 'Presupuesto', color: '#f59e0b' },
+          ]}
         />
 
         {/* Top Clients Table */}
