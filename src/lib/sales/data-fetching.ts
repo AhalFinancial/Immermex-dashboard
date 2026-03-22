@@ -283,8 +283,17 @@ export async function fetchSalesTimeSeries(params: {
   }
   const budgetPrecioFlat = budgetPrecioCount > 0 ? budgetPrecioSum / budgetPrecioCount : null
 
+  // Compute single budget costo (average across months that have it)
+  let budgetCostoSum = 0
+  let budgetCostoCount = 0
+  for (const p of currentYearPeriods) {
+    const val = budgetByPeriod[p.period_id]?.['costo_material']
+    if (val != null) { budgetCostoSum += val; budgetCostoCount++ }
+  }
+  const budgetCostoFlat = budgetCostoCount > 0 ? budgetCostoSum / budgetCostoCount : null
+
   // Build rolling 12-month precio_kg: prior year (month+1..12) + current year (1..month)
-  const precio_kg_rolling12: Array<{ month_name: string; actual: number | null; costo_kg: number | null; presupuesto: number | null }> = []
+  const precio_kg_rolling12: Array<{ month_name: string; actual: number | null; costo_kg: number | null; presupuesto: number | null; ppto_costo: number | null }> = []
   // Prior year months after current month
   for (let m = month + 1; m <= 12; m++) {
     const sales = priorSalesByMonth[m] || { kgs: 0, mxn: 0 }
@@ -296,6 +305,7 @@ export async function fetchSalesTimeSeries(params: {
       actual: precio,
       costo_kg: costoKg,
       presupuesto: budgetPrecioFlat,
+      ppto_costo: budgetCostoFlat,
     })
   }
   // Current year months 1..month
@@ -309,6 +319,7 @@ export async function fetchSalesTimeSeries(params: {
       actual: precio,
       costo_kg: costoKg,
       presupuesto: budgetPrecioFlat,
+      ppto_costo: budgetCostoFlat,
     })
   }
 

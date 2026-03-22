@@ -146,8 +146,9 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           valueUnit="currency"
           series={[
             { key: 'actual', name: 'Precio/kg', color: '#3b82f6' },
-            { key: 'costo_kg', name: 'Costo/kg', color: '#ef4444' },
-            { key: 'presupuesto', name: 'Presupuesto', color: '#93c5fd' },
+            { key: 'presupuesto', name: 'Ppto Precio', color: '#93c5fd' },
+            { key: 'costo_kg', name: 'Costo/kg', color: '#f97316' },
+            { key: 'ppto_costo', name: 'Ppto Costo', color: '#fdba74' },
           ]}
         />
 
