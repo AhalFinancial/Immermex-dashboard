@@ -10,7 +10,6 @@ import { LiquiditySection } from './components/LiquiditySection'
 import { BreakEvenSection } from './components/BreakEvenSection'
 import { CashFlowStatement } from './components/CashFlowStatement'
 import { CashCycleWaterfall } from './components/CashCycleWaterfall'
-import { CashFlowComparisonBars } from './components/CashFlowComparisonBars'
 
 interface CashFlowPageProps {
   searchParams: Promise<{
@@ -83,14 +82,7 @@ export default async function CashFlowPage({ searchParams }: CashFlowPageProps) 
         {/* Waterfall Chart Section */}
         <WaterfallSection cashFlow={cashFlowData.currentMonthCashFlow} />
 
-        {/* Cash Flow Comparison Bars (Real vs PY) */}
-        <CashFlowComparisonBars
-          cashFlowSeries={cashFlowData.cashFlowSeries}
-          priorYearCashFlowSeries={cashFlowData.priorYearCashFlowSeries}
-          view={view}
-        />
-
-        {/* Monthly Cash Flow Stacked Bars */}
+        {/* Monthly Cash Flow Stacked Bars (includes current + prior year) */}
         <MonthlyCashFlowSection
           cashFlowSeries={cashFlowData.cashFlowSeries}
           priorYearCashFlowSeries={cashFlowData.priorYearCashFlowSeries}
