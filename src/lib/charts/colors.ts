@@ -24,4 +24,11 @@ export const CHART_COLORS = {
   operating: '#f59e0b', // amber-500
   ebitda: '#8b5cf6', // violet-500
   net: '#06b6d4', // cyan-500
+
+  // Heatmap intensity scale (5 levels)
+  heatmap_0: 'rgba(59, 130, 246, 0.05)', // lightest
+  heatmap_25: 'rgba(59, 130, 246, 0.25)',
+  heatmap_50: 'rgba(59, 130, 246, 0.50)',
+  heatmap_75: 'rgba(59, 130, 246, 0.75)',
+  heatmap_100: 'rgba(59, 130, 246, 1.0)', // darkest
 } as const
