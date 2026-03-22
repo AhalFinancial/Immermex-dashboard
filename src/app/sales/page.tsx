@@ -146,7 +146,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           valueUnit="currency"
           series={[
             { key: 'actual', name: 'Real', color: '#3b82f6' },
-            { key: 'presupuesto', name: 'Presupuesto', color: '#f59e0b' },
+            { key: 'presupuesto', name: 'Presupuesto', color: '#93c5fd' },
           ]}
         />
 
