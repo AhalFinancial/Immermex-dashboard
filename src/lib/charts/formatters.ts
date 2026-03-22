@@ -39,12 +39,16 @@ export function formatCurrency(value: number): string {
 }
 
 /**
- * Formats weight value in metric tons (no decimals)
+ * Formats weight value in metric tons (2 decimals)
  * @param value - Numeric value in tons
- * @returns Formatted string like "1,234 TON"
+ * @returns Formatted string like "1,234.56 TON"
  */
 export function formatWeight(value: number): string {
-  return `${formatNumber(value)} TON`
+  const formatted = new Intl.NumberFormat('es-MX', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
+  return `${formatted} TON`
 }
 
 /**
