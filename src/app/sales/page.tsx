@@ -138,14 +138,13 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
         />
         <ComparisonTable data={processedData.ventas_mxn} valueUnit="currency" />
 
-        {/* Section 3: Precio Promedio/kg */}
+        {/* Section 3: Precio Promedio/kg — Rolling 12 months */}
         <TrendSection
-          title="Precio Promedio por Kilogramo"
-          data={processedData.precio_kg}
+          title="Precio Promedio por Kilogramo (Ultimos 12 Meses)"
+          data={timeSeriesData.precio_kg_rolling12}
           yAxisLabel="MXN/kg"
           valueUnit="currency"
         />
-        <ComparisonTable data={processedData.precio_kg} valueUnit="currency" />
 
         {/* Top Clients Table */}
         <div className="mb-12">

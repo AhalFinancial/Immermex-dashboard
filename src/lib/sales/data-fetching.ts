@@ -274,6 +274,27 @@ export async function fetchSalesTimeSeries(params: {
     }
   })
 
+  // Build rolling 12-month precio_kg: prior year (month+1..12) + current year (1..month)
+  const precio_kg_rolling12: Array<{ month_name: string; actual: number | null }> = []
+  // Prior year months after current month (e.g., if month=2, show Mar-Dec of prior year)
+  for (let m = month + 1; m <= 12; m++) {
+    const sales = priorSalesByMonth[m] || { kgs: 0, mxn: 0 }
+    const precio = sales.kgs > 0 ? sales.mxn / sales.kgs : null
+    precio_kg_rolling12.push({
+      month_name: `${getSpanishMonthAbbr(m)} ${String(year - 1).slice(2)}`,
+      actual: precio,
+    })
+  }
+  // Current year months 1..month
+  for (let m = 1; m <= month; m++) {
+    const sales = currentSalesByMonth[m] || { kgs: 0, mxn: 0 }
+    const precio = sales.kgs > 0 ? sales.mxn / sales.kgs : null
+    precio_kg_rolling12.push({
+      month_name: `${getSpanishMonthAbbr(m)} ${String(year).slice(2)}`,
+      actual: precio,
+    })
+  }
+
   const operating_margin = months.map((m) => {
     const currentPL = currentPLSeries.find((pl) => pl.month === m)
     const priorPL = priorPLSeries.find((pl) => pl.month === m)
@@ -332,6 +353,7 @@ export async function fetchSalesTimeSeries(params: {
     gross_profit,
     gross_margin_pct,
     precio_kg,
+    precio_kg_rolling12,
     operating_margin,
     ebitda_margin,
     net_margin,
