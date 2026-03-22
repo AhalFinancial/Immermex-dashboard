@@ -162,18 +162,19 @@ export function computeBreakEven(
  * Computes cash conversion cycle metrics.
  * Measures working capital efficiency (days tied up in AR/Inv vs AP).
  *
- * @param params - Balance sheet positions and annual P&L totals
+ * @param params - Balance sheet positions and YTD P&L totals
  * @returns CashCycleData with days in each component and net cycle
  */
 export function computeCashCycle(params: {
   accountsReceivable: number  // from TB: sum accounts 105-xxx (Clientes/CxC)
   inventory: number           // from TB: sum accounts 115-xxx (Inventarios)
   accountsPayable: number     // from TB: sum accounts 201-xxx (Proveedores)
-  annualRevenue: number       // 12-month revenue
-  annualCOGS: number          // 12-month COGS
+  ytdRevenue: number          // YTD revenue (sum of months 1..N)
+  ytdCOGS: number             // YTD COGS (sum of months 1..N)
+  daysInPeriod: number        // Number of days in YTD period (e.g., 90 for Q1)
 }): CashCycleData {
-  const dailyRevenue = params.annualRevenue / 365
-  const dailyCOGS = params.annualCOGS / 365
+  const dailyRevenue = params.daysInPeriod > 0 ? params.ytdRevenue / params.daysInPeriod : 0
+  const dailyCOGS = params.daysInPeriod > 0 ? params.ytdCOGS / params.daysInPeriod : 0
 
   const diasCxC = dailyRevenue > 0 ? params.accountsReceivable / dailyRevenue : 0
   const diasInventario = dailyCOGS > 0 ? params.inventory / dailyCOGS : 0

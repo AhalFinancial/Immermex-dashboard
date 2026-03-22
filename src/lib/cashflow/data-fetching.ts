@@ -203,7 +203,7 @@ export async function fetchCashFlowPageData(params: {
     metric.prior_year = priorYearMonthlyCashFlow[i].prior_year
   })
 
-  // Compute cash conversion cycle (requires full-year data for annual totals)
+  // Compute cash conversion cycle (uses YTD data and YTD days)
   let cashCycle = null
   if (currentMonthTB && currentTBs.length >= 1) {
     // Get current period balances
@@ -211,17 +211,20 @@ export async function fetchCashFlowPageData(params: {
     const inventory = sumAccountRange(currentMonthTB.tb, ACCOUNT_RANGES.inventory.start, ACCOUNT_RANGES.inventory.end)
     const accountsPayable = sumAccountRange(currentMonthTB.tb, ACCOUNT_RANGES.accounts_payable.start, ACCOUNT_RANGES.accounts_payable.end)
 
-    // Compute annual revenue and COGS (sum all months YTD, then extrapolate if needed)
-    // For simplicity, use YTD data available
-    const annualRevenue = plSeries.reduce((sum, pl) => sum + pl.revenue, 0)
-    const annualCOGS = plSeries.reduce((sum, pl) => sum + pl.cogs, 0)
+    // Compute YTD revenue and COGS (sum all months 1..month)
+    const ytdRevenue = plSeries.reduce((sum, pl) => sum + pl.revenue, 0)
+    const ytdCOGS = plSeries.reduce((sum, pl) => sum + pl.cogs, 0)
+
+    // Compute days in YTD period (approximate: 30.4 days per month on average)
+    const daysInPeriod = Math.round(month * 30.4)
 
     cashCycle = computeCashCycle({
       accountsReceivable,
       inventory,
       accountsPayable,
-      annualRevenue,
-      annualCOGS,
+      ytdRevenue,
+      ytdCOGS,
+      daysInPeriod,
     })
   }
 
