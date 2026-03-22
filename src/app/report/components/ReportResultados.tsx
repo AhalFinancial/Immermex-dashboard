@@ -5,7 +5,7 @@ import { ComboChart } from '@/components/charts/ComboChart'
 import { TrendSection } from '@/app/sales/components/TrendSection'
 import { PLTable } from '@/app/profitability/components/PLTable'
 import type { SalesTimeSeriesData } from '@/lib/sales/types'
-import type { MonthlyPL } from '@/lib/sales/types'
+import type { MonthlyPL, MonthlyMetric } from '@/lib/sales/types'
 
 interface ReportResultadosProps {
   salesData: SalesTimeSeriesData
@@ -14,6 +14,26 @@ interface ReportResultadosProps {
     budget: MonthlyPL | null
     priorYear: MonthlyPL | null
   }
+}
+
+/**
+ * Computes 12-month rolling average for actual values.
+ * Shows rolling average trend to smooth out month-to-month volatility.
+ */
+function compute12MonthRolling(data: MonthlyMetric[]): MonthlyMetric[] {
+  return data.map((item, idx) => {
+    // Compute rolling average using last 12 months (or available months if less than 12)
+    const windowStart = Math.max(0, idx - 11)
+    const window = data.slice(windowStart, idx + 1).filter(m => m.actual !== null)
+    const avg = window.length > 0
+      ? window.reduce((sum, m) => sum + (m.actual || 0), 0) / window.length
+      : null
+
+    return {
+      ...item,
+      actual: avg,
+    }
+  })
 }
 
 export function ReportResultados({ salesData, plData }: ReportResultadosProps) {
@@ -76,11 +96,12 @@ export function ReportResultados({ salesData, plData }: ReportResultadosProps) {
         <PLTable data={plData} view={view} />
       </div>
 
-      {/* Precio/kg Trend */}
+      {/* Precio/kg Trend with 12-month rolling average */}
       <div className="mb-6">
+        <h3 className="text-lg font-semibold mb-3">Precio Promedio por Kilogramo - Tendencia 12 Meses</h3>
         <TrendSection
-          title="Precio Promedio por Kilogramo"
-          data={salesData.precio_kg}
+          title=""
+          data={compute12MonthRolling(salesData.precio_kg)}
           yAxisLabel="MXN/kg"
           valueUnit="currency"
         />
