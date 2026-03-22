@@ -177,7 +177,7 @@ Plans:
 
 Plans:
 - [x] 09-01-PLAN.md -- Data layer: types, calculations (grouping, filtering, stagnant detection), paginated data fetching
-- [ ] 09-02-PLAN.md -- Inventory page UI: KPI strip, filter bar, plant section (donut + expandable table), fiscal section (donut + expandable table), nav link
+- [x] 09-02-PLAN.md -- Inventory page UI: KPI strip, filter bar, plant section (donut + expandable table), fiscal section (donut + expandable table), nav link
 
 ### Phase 10: Visualization & Filtering
 **Goal**: Advanced charting and cross-dashboard filtering enable deep analysis across all views
