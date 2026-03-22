@@ -9,6 +9,7 @@ import type {
   LiquidityMetrics,
   BreakEvenData,
   WaterfallBar,
+  CashCycleData,
 } from './types'
 
 /**
@@ -154,6 +155,36 @@ export function computeBreakEven(
     fixedCosts: opex,
     variableCosts: cogs,
     isAboveBreakEven: revenue >= breakEvenMXN,
+  }
+}
+
+/**
+ * Computes cash conversion cycle metrics.
+ * Measures working capital efficiency (days tied up in AR/Inv vs AP).
+ *
+ * @param params - Balance sheet positions and annual P&L totals
+ * @returns CashCycleData with days in each component and net cycle
+ */
+export function computeCashCycle(params: {
+  accountsReceivable: number  // from TB: sum accounts 105-xxx (Clientes/CxC)
+  inventory: number           // from TB: sum accounts 115-xxx (Inventarios)
+  accountsPayable: number     // from TB: sum accounts 201-xxx (Proveedores)
+  annualRevenue: number       // 12-month revenue
+  annualCOGS: number          // 12-month COGS
+}): CashCycleData {
+  const dailyRevenue = params.annualRevenue / 365
+  const dailyCOGS = params.annualCOGS / 365
+
+  const diasCxC = dailyRevenue > 0 ? params.accountsReceivable / dailyRevenue : 0
+  const diasInventario = dailyCOGS > 0 ? params.inventory / dailyCOGS : 0
+  const diasCxP = dailyCOGS > 0 ? params.accountsPayable / dailyCOGS : 0
+  const cicloEfectivo = diasCxC + diasInventario - diasCxP
+
+  return {
+    diasCxC,
+    diasInventario,
+    diasCxP,
+    cicloEfectivo,
   }
 }
 

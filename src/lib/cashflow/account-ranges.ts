@@ -18,8 +18,9 @@ export const ACCOUNT_RANGES = {
   // Balance sheet items for working capital
   cash: { start: '101', end: '101' },             // Cash and bank accounts
   accounts_receivable: { start: '103', end: '106' }, // Trade receivables
+  clientes: { start: '105', end: '105' },          // Clientes (for cash cycle CxC)
   inventory: { start: '115', end: '119' },         // Inventory accounts
-  accounts_payable: { start: '201', end: '201' },  // Trade payables
+  accounts_payable: { start: '201', end: '201' },  // Trade payables (for cash cycle CxP)
   fixed_assets: { start: '120', end: '131' },      // Property, plant, equipment
   debt: { start: '202', end: '299' },              // Loans and financing
 

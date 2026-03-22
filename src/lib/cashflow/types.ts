@@ -73,6 +73,14 @@ export interface LiquiditySeriesPoint {
   capitalDeTrabajo: number
 }
 
+/** Cash conversion cycle metrics (per D-09) */
+export interface CashCycleData {
+  diasCxC: number        // Accounts Receivable / Daily Revenue
+  diasInventario: number // Inventory / Daily COGS
+  diasCxP: number        // Accounts Payable / Daily Purchases (COGS proxy)
+  cicloEfectivo: number  // diasCxC + diasInventario - diasCxP
+}
+
 /** Complete data bundle for the /cashflow page */
 export interface CashFlowPageData {
   // Current month cash flow (for waterfall)
@@ -88,4 +96,6 @@ export interface CashFlowPageData {
   liquiditySeries: LiquiditySeriesPoint[]
   // Break-even
   breakEven: BreakEvenData
+  // Cash conversion cycle
+  cashCycle: CashCycleData | null
 }
