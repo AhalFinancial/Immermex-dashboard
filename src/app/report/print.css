@@ -1,0 +1,57 @@
+@media print {
+  /* Hide navigation and interactive elements */
+  nav, aside, button, .no-print,
+  [data-sidebar], .sidebar-nav {
+    display: none !important;
+  }
+
+  /* Remove sidebar offset */
+  .ml-12 { margin-left: 0 !important; }
+
+  /* Page setup */
+  @page {
+    size: A4;
+    margin: 1.5cm;
+  }
+
+  /* Section page breaks */
+  .report-section {
+    page-break-after: always;
+    break-after: page;
+  }
+  .report-section:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* Prevent breaking inside charts and tables */
+  .chart-container,
+  table,
+  .recharts-responsive-container {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Fixed chart sizes for print */
+  .recharts-responsive-container {
+    width: 100% !important;
+    height: 250px !important;
+  }
+
+  /* Typography for print */
+  body {
+    font-size: 10pt;
+    line-height: 1.4;
+    color: black !important;
+  }
+  h1 { font-size: 18pt; }
+  h2 { font-size: 14pt; margin-top: 12pt; }
+  h3 { font-size: 12pt; }
+
+  /* Table adjustments */
+  table { font-size: 9pt; }
+  th, td { padding: 4px 8px; }
+
+  /* Ensure backgrounds print */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
