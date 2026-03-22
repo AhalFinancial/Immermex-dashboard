@@ -67,43 +67,43 @@ export async function fetchFilterOptions(params: {
   }
   const anchos = Array.from(anchoSet).sort()
 
-  // Fetch familias from dim_family (with ID for product mapping)
+  // Fetch familias from dim_family (actual columns: family_id, familia_codigo, descripcion)
   const { data: familiaData, error: familiaError } = await supabase
     .from('dim_family')
-    .select('familia_id, familia_name')
-    .order('familia_name', { ascending: true })
+    .select('family_id, familia_codigo, descripcion')
+    .order('descripcion', { ascending: true })
 
   if (familiaError) throw familiaError
 
-  const familiaRows = familiaData as Array<{ familia_id: number; familia_name: string }> | null
-  const familias = (familiaRows || []).map((row) => row.familia_name)
+  const familiaRows = familiaData as Array<{ family_id: number; familia_codigo: string; descripcion: string | null }> | null
+  const familias = (familiaRows || []).map((row) => row.descripcion || row.familia_codigo)
 
-  // Build familia_id -> familia_name map
+  // Build family_id -> display name map
   const familiaMap = new Map<number, string>()
   if (familiaRows) {
     for (const f of familiaRows) {
-      familiaMap.set(f.familia_id, f.familia_name)
+      familiaMap.set(f.family_id, f.descripcion || f.familia_codigo)
     }
   }
 
-  // Fetch products from dim_product
+  // Fetch products from dim_product (actual columns: product_id, codigo, nombre_producto, family_id)
   const { data: productData, error: productError } = await supabase
     .from('dim_product')
-    .select('product_code, product_name, familia_id')
-    .order('product_code', { ascending: true })
+    .select('codigo, nombre_producto, family_id')
+    .order('codigo', { ascending: true })
 
   if (productError) throw productError
 
   const productRows = productData as Array<{
-    product_code: string;
-    product_name: string | null;
-    familia_id: number | null
+    codigo: string;
+    nombre_producto: string | null;
+    family_id: number | null
   }> | null
 
   const products = (productRows || []).map((row) => ({
-    code: row.product_code,
-    name: row.product_name || row.product_code,
-    familia: row.familia_id ? familiaMap.get(row.familia_id) || 'Sin Familia' : 'Sin Familia',
+    code: row.codigo,
+    name: row.nombre_producto || row.codigo,
+    familia: row.family_id ? familiaMap.get(row.family_id) || 'Sin Familia' : 'Sin Familia',
   }))
 
   return {
