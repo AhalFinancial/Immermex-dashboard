@@ -62,10 +62,10 @@ export interface TopClient {
 }
 
 /**
- * Top product with YTD volume and YoY comparison
+ * Top familia with YTD volume and YoY comparison
  */
-export interface TopProduct {
-  product_name: string
+export interface TopFamilia {
+  familia_name: string
   current_ton: number
   prior_year_ton: number
   yoy_delta_pct: number

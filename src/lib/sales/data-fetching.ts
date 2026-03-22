@@ -4,7 +4,7 @@
 import { createClient } from '@/lib/supabase/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { TrialBalanceRow } from '@/lib/kpi/calculations'
-import type { SalesTimeSeriesData, MonthlyPL, TopClient, TopProduct } from './types'
+import type { SalesTimeSeriesData, MonthlyPL, TopClient, TopFamilia } from './types'
 import { computeMonthlyPLSeries } from './calculations'
 import { getSpanishMonthName } from '@/lib/charts/formatters'
 
@@ -45,15 +45,15 @@ async function fetchTrialBalancePaginated(
 async function fetchSalesRowsPaginated(
   supabase: SupabaseClient,
   filter: { ano: number; mes_min?: number; mes_max?: number }
-): Promise<Array<{ cliente: string; codigo: string; nombre_producto: string | null; kgs: number; mxn: number; mes: number }>> {
-  let allRows: Array<{ cliente: string; codigo: string; nombre_producto: string | null; kgs: number; mxn: number; mes: number }> = []
+): Promise<Array<{ cliente: string; codigo: string; nombre_producto: string | null; familia: string | null; kgs: number; mxn: number; mes: number }>> {
+  let allRows: Array<{ cliente: string; codigo: string; nombre_producto: string | null; familia: string | null; kgs: number; mxn: number; mes: number }> = []
   let offset = 0
   let hasMore = true
 
   while (hasMore) {
     let query = supabase
       .from('sales_transactions')
-      .select('cliente, codigo, nombre_producto, kgs, mxn, mes')
+      .select('cliente, codigo, nombre_producto, familia, kgs, mxn, mes')
       .eq('ano', filter.ano)
       .range(offset, offset + PAGE_SIZE - 1)
 
@@ -66,7 +66,7 @@ async function fetchSalesRowsPaginated(
 
     const { data, error } = await query
     if (error) throw error
-    const rows = (data || []) as Array<{ cliente: string; codigo: string; nombre_producto: string | null; kgs: number; mxn: number; mes: number }>
+    const rows = (data || []) as Array<{ cliente: string; codigo: string; nombre_producto: string | null; familia: string | null; kgs: number; mxn: number; mes: number }>
     allRows = allRows.concat(rows)
     hasMore = rows.length === PAGE_SIZE
     offset += PAGE_SIZE
@@ -414,14 +414,14 @@ export async function fetchTopClients(params: {
 }
 
 /**
- * Fetches top 10 products by volume (TON) for YTD period with YoY comparison.
+ * Fetches top 10 familias by volume (TON) for YTD period with YoY comparison.
  * @param params - {year, month}
- * @returns TopProduct[] sorted by current_ton descending
+ * @returns TopFamilia[] sorted by current_ton descending
  */
-export async function fetchTopProducts(params: {
+export async function fetchTopFamilias(params: {
   year: number
   month: number
-}): Promise<TopProduct[]> {
+}): Promise<TopFamilia[]> {
   const { year, month } = params
   const supabase = await createClient()
 
@@ -432,18 +432,28 @@ export async function fetchTopProducts(params: {
     mes_max: month,
   })
 
-  // Aggregate by codigo (unique product code), keep nombre_producto for display
-  const productMap: Record<string, { name: string; kgs: number }> = {}
+  // Fetch familia descriptions from dim_family
+  const { data: familiaData } = await supabase
+    .from('dim_family')
+    .select('familia_codigo, descripcion')
+  const familiaNames: Record<string, string> = {}
+  for (const f of (familiaData || []) as Array<{ familia_codigo: string; descripcion: string | null }>) {
+    familiaNames[f.familia_codigo] = f.descripcion || f.familia_codigo
+  }
+
+  // Aggregate by familia
+  const familiaMap: Record<string, { name: string; kgs: number }> = {}
   for (const row of currentRows) {
-    const code = row.codigo || 'Unknown'
-    if (!productMap[code]) {
-      productMap[code] = { name: row.nombre_producto || code, kgs: 0 }
+    const familiaCode = row.familia || 'Sin Familia'
+    const name = familiaNames[familiaCode] || familiaCode
+    if (!familiaMap[familiaCode]) {
+      familiaMap[familiaCode] = { name, kgs: 0 }
     }
-    productMap[code].kgs += row.kgs || 0
+    familiaMap[familiaCode].kgs += row.kgs || 0
   }
 
   // Sort by kgs descending, take top 10
-  const topProducts = Object.entries(productMap)
+  const topFamilias = Object.entries(familiaMap)
     .map(([code, { name, kgs }]) => ({ code, name, kgs }))
     .sort((a, b) => b.kgs - a.kgs)
     .slice(0, 10)
@@ -455,22 +465,22 @@ export async function fetchTopProducts(params: {
     mes_max: month,
   })
 
-  // Aggregate prior year by codigo
-  const priorProductMap: Record<string, number> = {}
+  // Aggregate prior year by familia
+  const priorFamiliaMap: Record<string, number> = {}
   for (const row of priorRows) {
-    const code = row.codigo || 'Unknown'
-    priorProductMap[code] = (priorProductMap[code] || 0) + (row.kgs || 0)
+    const familiaCode = row.familia || 'Sin Familia'
+    priorFamiliaMap[familiaCode] = (priorFamiliaMap[familiaCode] || 0) + (row.kgs || 0)
   }
 
-  // Build TopProduct[] with YoY deltas
-  return topProducts.map((current) => {
-    const priorKgs = priorProductMap[current.code] || 0
+  // Build TopFamilia[] with YoY deltas
+  return topFamilias.map((current) => {
+    const priorKgs = priorFamiliaMap[current.code] || 0
     const yoy_delta_pct =
       priorKgs > 0 ? ((current.kgs - priorKgs) / priorKgs) * 100 : 0
 
     return {
-      product_name: current.name,
-      current_ton: current.kgs / 1000, // Convert KGS to TON
+      familia_name: current.name,
+      current_ton: current.kgs / 1000,
       prior_year_ton: priorKgs / 1000,
       yoy_delta_pct,
     }

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { fetchAvailablePeriods } from '@/lib/kpi/data-fetching'
-import { fetchSalesTimeSeries, fetchTopClients, fetchTopProducts } from '@/lib/sales/data-fetching'
+import { fetchSalesTimeSeries, fetchTopClients, fetchTopFamilias } from '@/lib/sales/data-fetching'
 import { fetchSalesAnalysisData } from '@/lib/sales/analysis-data'
 import { fetchFilterOptions } from '@/lib/filters/data-fetching'
 import { PeriodSelector } from '@/app/dashboard/components/PeriodSelector'
@@ -10,7 +10,7 @@ import { ComboChart } from '@/components/charts/ComboChart'
 import { ComparisonTable } from './components/ComparisonTable'
 import { TrendSection } from './components/TrendSection'
 import { TopClientsTable } from './components/TopClientsTable'
-import { TopProductsTable } from './components/TopProductsTable'
+import { TopFamiliasTable } from './components/TopFamiliasTable'
 import { EntityFilterBar } from '@/components/filters/EntityFilterBar'
 import { SalesAnalysisSection } from './components/SalesAnalysisSection'
 import type { MonthlyMetric } from '@/lib/sales/types'
@@ -67,10 +67,10 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
     const { year, month } = currentPeriod
 
     // Parallel data fetch
-    const [timeSeriesData, topClients, topProducts, filterOptions, analysisData] = await Promise.all([
+    const [timeSeriesData, topClients, topFamilias, filterOptions, analysisData] = await Promise.all([
       fetchSalesTimeSeries({ year, month, scenario }),
       fetchTopClients({ year, month }),
-      fetchTopProducts({ year, month }),
+      fetchTopFamilias({ year, month }),
       fetchFilterOptions({ year, month }),
       fetchSalesAnalysisData({ year, month }),
     ])
@@ -153,10 +153,10 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           <TopClientsTable clients={topClients} />
         </div>
 
-        {/* Top Products Table */}
+        {/* Top Familias Table */}
         <div className="mb-12">
-          <h2 className="text-xl font-bold mb-4">Top 10 Productos</h2>
-          <TopProductsTable products={topProducts} />
+          <h2 className="text-xl font-bold mb-4">Top 10 Familias</h2>
+          <TopFamiliasTable familias={topFamilias} />
         </div>
 
         {/* Sales Analysis Section */}
