@@ -192,12 +192,14 @@ Plans:
   6. User can toggle between YTD and monthly views globally
   7. User can filter by budget scenario (Base/Optimista/Pesimista) affecting all comparisons
   8. User can filter sales/profitability views by client, product family, and product
-**Plans**: TBD
+**Plans**: 5 plans
 
 Plans:
-- [ ] 10-01: TBD
-- [ ] 10-02: TBD
-- [ ] 10-03: TBD
+- [ ] 10-01-PLAN.md -- Shared infrastructure: sidebar nav, shadcn components (popover/checkbox/tabs), ComboChart, multi-select filters, cascading logic, extended formatters
+- [ ] 10-02-PLAN.md -- Page restructuring: split Sales into Sales + Profitability, P&L table, entity filter bar, ComboChart integration
+- [ ] 10-03-PLAN.md -- Dashboard enhancements: comparison bars on Cash Flow/Capital/Inventory, cash conversion cycle waterfall
+- [ ] 10-04-PLAN.md -- Sales analysis tool: 3 pre-built chart views (client monthly, family monthly, heatmap) at bottom of Sales page
+- [ ] 10-05-PLAN.md -- Report page: /report with 4 sections (Resultados, Flujo, Capital, Inventario), print CSS, visual verification
 
 ## Progress
 
@@ -215,4 +217,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 7. Cash Flow & Liquidity | 1/2 | In Progress|  |
 | 8. Capital Structure & Balance Sheet | 0/3 | Planning complete | - |
 | 9. Inventory Management | 0/2 | Planning complete | - |
-| 10. Visualization & Filtering | 0/0 | Not started | - |
+| 10. Visualization & Filtering | 0/5 | Planning complete | - |
