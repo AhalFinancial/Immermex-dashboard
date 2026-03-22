@@ -51,13 +51,11 @@ export function MultiSelectFilter({
 
   return (
     <Popover>
-      <PopoverTrigger className="inline-flex">
-        <Button variant="outline" className="justify-between min-w-[160px]">
-          <span className="text-sm">
-            {label}: {displayText}
-          </span>
-          <ChevronDown className="ml-2 h-4 w-4" />
-        </Button>
+      <PopoverTrigger className="inline-flex items-center justify-between min-w-[160px] rounded-lg border bg-card px-3 py-2 text-sm shadow-xs hover:bg-accent hover:text-accent-foreground cursor-pointer">
+        <span className="text-sm">
+          {label}: {displayText}
+        </span>
+        <ChevronDown className="ml-2 h-4 w-4" />
       </PopoverTrigger>
       <PopoverContent className="w-[250px] p-0" align="start">
         <div className="max-h-[300px] overflow-y-auto p-3 space-y-2">
