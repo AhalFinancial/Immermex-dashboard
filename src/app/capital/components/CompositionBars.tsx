@@ -44,7 +44,8 @@ export function CompositionBars({ data }: CompositionBarsProps) {
         <XAxis type="number" />
         <YAxis dataKey="name" type="category" width={120} />
         <Tooltip
-          formatter={(value: number, name: string, props: any) => {
+          formatter={(value, name, props: any) => {
+            if (typeof value !== 'number') return ['--', name]
             const rowName = props.payload.name
             const total = rowName === 'Activos' ? activoTotal : pasivoCapitalTotal
             const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0'

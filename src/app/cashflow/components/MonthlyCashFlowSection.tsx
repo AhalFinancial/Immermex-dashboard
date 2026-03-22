@@ -119,7 +119,8 @@ export function MonthlyCashFlowSection({
               borderRadius: '6px',
               fontSize: 12,
             }}
-            formatter={(value: unknown, name: string) => {
+            formatter={(value: unknown, name) => {
+              if (typeof name !== 'string') return ['--', '']
               const labels: Record<string, string> = {
                 operating: 'Operacion',
                 investing: 'Inversion',

@@ -54,6 +54,12 @@ export default function RootLayout({
                     Capital
                   </Link>
                   <Link
+                    href="/inventory"
+                    className="text-sm hover:text-primary transition-colors"
+                  >
+                    Inventario
+                  </Link>
+                  <Link
                     href="/catalog"
                     className="text-sm hover:text-primary transition-colors"
                   >
