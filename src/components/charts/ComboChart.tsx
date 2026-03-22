@@ -20,6 +20,7 @@ import {
   formatPercentage,
   getSpanishMonthAbbr,
   formatCurrencyMillion,
+  formatBarLabel,
 } from '@/lib/charts/formatters'
 
 interface ComboChartProps {
@@ -115,6 +116,7 @@ export function ComboChart({
             name="Actual"
             fill={CHART_COLORS.actual}
             radius={[4, 4, 0, 0]}
+            label={{ position: 'top', fontSize: 10, fill: '#64748b', formatter: (v: number) => formatBarLabel(v, valueUnit) }}
           />
           <Bar
             dataKey="prior_year"

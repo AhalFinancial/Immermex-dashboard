@@ -86,3 +86,24 @@ export function formatCurrencyMillion(value: number): string {
   }
   return formatCurrency(value)
 }
+
+/**
+ * Compact weight label for bar tops (e.g., "119t", "1.2Kt")
+ */
+export function formatWeightCompact(value: number): string {
+  if (Math.abs(value) >= 1_000) {
+    return `${(value / 1_000).toFixed(1)}Kt`
+  }
+  return `${Math.round(value)}t`
+}
+
+/**
+ * Compact label for bar tops, auto-selects format by unit type
+ */
+export function formatBarLabel(value: number | null, unit: string): string {
+  if (value == null || value === 0) return ''
+  if (unit === 'currency') return formatCurrencyMillion(value)
+  if (unit === 'weight') return formatWeightCompact(value)
+  if (unit === 'percentage') return `${Math.round(value)}%`
+  return String(Math.round(value))
+}
