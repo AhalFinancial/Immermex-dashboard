@@ -127,7 +127,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
       fetchSalesTimeSeries({ year, month, scenario }),
       fetchCashFlowPageData({ year, month }),
       fetchCapitalPageData({ year, month }),
-      fetchInventoryPageData(currentPeriod.period_id, priorYearPeriodId),
+      fetchInventoryPageData(currentPeriod.period_id, priorYearPeriodId, year, month),
       Promise.all(
         currentYearPeriods.filter((p) => p.month <= month).map(async (p) => ({
           month: p.month,

@@ -5,11 +5,12 @@ import { InventoryKPIs } from './InventoryKPIs'
 import { FilterBar } from './FilterBar'
 import { PlantInventorySection } from './PlantInventorySection'
 import { FiscalInventorySection } from './FiscalInventorySection'
-import { InventoryComparisonBars } from './InventoryComparisonBars'
+import { InventoryHistoricalChart } from './InventoryHistoricalChart'
 import type {
   PlantInventoryRow,
   FiscalInventoryRow,
   InventoryKPIData,
+  InventoryHistoricalPoint,
   FilterState,
 } from '@/lib/inventory/types'
 import { INITIAL_FILTERS } from '@/lib/inventory/types'
@@ -25,9 +26,10 @@ interface InventoryClientProps {
   plantRows: PlantInventoryRow[]
   fiscalRows: FiscalInventoryRow[]
   kpis: InventoryKPIData
+  historicalData?: InventoryHistoricalPoint[]
 }
 
-export function InventoryClient({ plantRows, fiscalRows, kpis }: InventoryClientProps) {
+export function InventoryClient({ plantRows, fiscalRows, kpis, historicalData }: InventoryClientProps) {
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS)
 
   // Extract available familias for filter dropdown
@@ -62,23 +64,10 @@ export function InventoryClient({ plantRows, fiscalRows, kpis }: InventoryClient
       {/* KPI strip */}
       <InventoryKPIs kpis={kpis} />
 
-      {/* Comparison Bars (Real vs PY) */}
-      <InventoryComparisonBars
-        currentTotals={{
-          plantTon: kpis.plantTON,
-          fiscalTon: kpis.fiscalTON,
-          totalTon: kpis.totalTON,
-        }}
-        priorYearTotals={
-          kpis.priorYear
-            ? {
-                plantTon: kpis.priorYear.plantTON,
-                fiscalTon: kpis.priorYear.fiscalTON,
-                totalTon: kpis.priorYear.totalTON,
-              }
-            : null
-        }
-      />
+      {/* Historical Chart (6-month stacked bars) */}
+      {historicalData && historicalData.length > 0 && (
+        <InventoryHistoricalChart data={historicalData} />
+      )}
 
       {/* Global filter bar */}
       <FilterBar

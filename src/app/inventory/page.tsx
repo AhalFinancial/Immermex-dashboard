@@ -50,8 +50,13 @@ export default async function InventoryPage({ searchParams }: InventoryPageProps
     )
     const priorYearPeriodId = priorYearPeriod ? priorYearPeriod.period_id : null
 
-    // Fetch inventory data
-    const data = await fetchInventoryPageData(currentPeriod.period_id, priorYearPeriodId)
+    // Fetch inventory data (including 6-month history)
+    const data = await fetchInventoryPageData(
+      currentPeriod.period_id,
+      priorYearPeriodId,
+      currentPeriod.year,
+      currentPeriod.month
+    )
 
     return (
       <main className="container mx-auto px-4 py-6 space-y-8">
@@ -69,6 +74,7 @@ export default async function InventoryPage({ searchParams }: InventoryPageProps
           plantRows={data.plantRows}
           fiscalRows={data.fiscalRows}
           kpis={data.kpis}
+          historicalData={data.historicalData}
         />
       </main>
     )

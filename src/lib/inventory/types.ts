@@ -71,9 +71,19 @@ export interface InventoryKPIData {
   } | null
 }
 
+// --- Historical data point (for 6-month trend chart) ---
+export interface InventoryHistoricalPoint {
+  year: number
+  month: number
+  monthLabel: string
+  plantTon: number
+  fiscalTon: number
+}
+
 // --- Page data (server-fetched) ---
 export interface InventoryPageData {
   plantRows: PlantInventoryRow[]
   fiscalRows: FiscalInventoryRow[]
   kpis: InventoryKPIData
+  historicalData?: InventoryHistoricalPoint[]
 }

@@ -70,11 +70,15 @@ async function fetchFiscalInventoryPaginated(
  *
  * @param periodId - Current period ID
  * @param priorYearPeriodId - Prior year same period ID (for YoY comparison)
- * @returns InventoryPageData with plant rows, fiscal rows, and KPIs
+ * @param year - Current year
+ * @param month - Current month
+ * @returns InventoryPageData with plant rows, fiscal rows, KPIs, and 6-month history
  */
 export async function fetchInventoryPageData(
   periodId: number,
-  priorYearPeriodId: number | null
+  priorYearPeriodId: number | null,
+  year?: number,
+  month?: number
 ): Promise<InventoryPageData> {
   const supabase = await createClient()
 
@@ -115,10 +119,60 @@ export async function fetchInventoryPageData(
     priorYear,
   }
 
+  // Fetch last 6 months of inventory data for historical chart
+  let historicalData: Array<{ year: number; month: number; monthLabel: string; plantTon: number; fiscalTon: number }> = []
+
+  if (year && month) {
+    // Get last 6 periods
+    const periods: Array<{ year: number; month: number }> = []
+    for (let i = 5; i >= 0; i--) {
+      const targetDate = new Date(year, month - 1 - i, 1)
+      periods.push({
+        year: targetDate.getFullYear(),
+        month: targetDate.getMonth() + 1,
+      })
+    }
+
+    // Fetch period_ids for these periods
+    const { data: periodData, error: periodError } = await supabase
+      .from('dim_period')
+      .select('period_id, year, month')
+      .in('year', Array.from(new Set(periods.map(p => p.year))))
+
+    if (periodError) throw periodError
+
+    const periodMap = new Map(
+      (periodData || []).map((p: any) => [`${p.year}-${p.month}`, p.period_id])
+    )
+
+    // Fetch inventory for each period
+    for (const { year: y, month: m } of periods) {
+      const pid = periodMap.get(`${y}-${m}`)
+      if (!pid) continue
+
+      const [plant, fiscal] = await Promise.all([
+        fetchPlantInventoryPaginated(supabase, pid),
+        fetchFiscalInventoryPaginated(supabase, pid),
+      ])
+
+      const plantTon = plant.reduce((sum, row) => sum + kgsToTon(row.existencia), 0)
+      const fiscalTon = fiscal.reduce((sum, row) => sum + kgsToTon(row.existencia), 0)
+
+      historicalData.push({
+        year: y,
+        month: m,
+        monthLabel: new Intl.DateTimeFormat('es-MX', { month: 'short' }).format(new Date(y, m - 1)),
+        plantTon,
+        fiscalTon,
+      })
+    }
+  }
+
   return {
     plantRows,
     fiscalRows,
     kpis,
+    historicalData,
   }
 }
 
