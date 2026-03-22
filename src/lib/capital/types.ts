@@ -52,10 +52,19 @@ export interface LiabilityAccount {
   priorYearBalance: number | null
 }
 
+export interface AccountDetail {
+  cuentaCodigo: string
+  cuentaNombre: string
+  level: number
+  currentBalance: number
+  priorYearBalance: number | null
+}
+
 export interface CapitalPageData {
   balanceSheet: BalanceSheetData
   solvencyMetrics: SolvencyMetrics
   solvencySeries: SolvencySeriesPoint[]
   liabilityAccounts: LiabilityAccount[]
+  allAccounts: AccountDetail[]
   plData: PLData
 }

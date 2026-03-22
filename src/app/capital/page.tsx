@@ -95,7 +95,7 @@ export default async function CapitalPage({ searchParams }: CapitalPageProps) {
         {/* Balance Sheet Table */}
         <section>
           <h2 className="text-lg font-semibold mb-3">Balance General</h2>
-          <BalanceSheetTable data={capitalData.balanceSheet} />
+          <BalanceSheetTable data={capitalData.balanceSheet} accounts={capitalData.allAccounts} />
         </section>
 
         {/* Composition Bars */}

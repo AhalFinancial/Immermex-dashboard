@@ -140,46 +140,69 @@ export async function fetchCapitalPageData(params: {
     })
   }
 
-  // Fetch liability accounts (200-299) with current + prior year balances
+  // Fetch all balance sheet accounts (Activo, Pasivo, Capital) with current + prior year balances
   const liabilityAccounts: LiabilityAccount[] = []
 
-  // Get unique liability account codes from current TB (exclude zero-balance accounts)
-  const liabilityCodes = new Set(
+  // Get unique account codes from current TB (all balance sheet accounts 100-399, exclude zero-balance)
+  const accountCodes = new Set(
     currentTB
-      .filter((row) => row.cuenta_codigo.startsWith('2') && row.saldo_final !== 0)
+      .filter((row) => {
+        const firstDigit = row.cuenta_codigo.charAt(0)
+        return ['1', '2', '3'].includes(firstDigit) && row.saldo_final !== 0
+      })
       .map((row) => row.cuenta_codigo)
   )
 
   // Fetch account names from dim_account
   const { data: accountData, error: accountError } = await supabase
     .from('dim_account')
-    .select('cuenta_codigo, nombre')
-    .in('cuenta_codigo', Array.from(liabilityCodes))
+    .select('cuenta_codigo, nombre, level')
+    .in('cuenta_codigo', Array.from(accountCodes))
 
   if (accountError) throw accountError
 
-  const accountNames = new Map(
-    (accountData || []).map((row: any) => [row.cuenta_codigo as string, row.nombre as string])
+  const accountDetails = new Map(
+    (accountData || []).map((row: any) => [
+      row.cuenta_codigo as string,
+      { nombre: row.nombre as string, level: row.level as number }
+    ])
   )
 
-  // Build liabilities detail array
-  for (const code of Array.from(liabilityCodes).sort()) {
+  // Build liabilities detail array (keep this for backward compatibility with existing component)
+  const liabilityCodes = Array.from(accountCodes).filter(code => code.startsWith('2')).sort()
+  for (const code of liabilityCodes) {
     const currentBalance = currentTB.find((row) => row.cuenta_codigo === code)?.saldo_final || 0
     const priorYearBalance = priorYearTB?.find((row) => row.cuenta_codigo === code)?.saldo_final || null
 
     liabilityAccounts.push({
       cuentaCodigo: code,
-      cuentaNombre: accountNames.get(code) || 'Unknown',
+      cuentaNombre: accountDetails.get(code)?.nombre || 'Unknown',
       currentBalance,
       priorYearBalance,
     })
   }
+
+  // Build all accounts detail (for detailed balance sheet view)
+  const allAccounts = Array.from(accountCodes).sort().map(code => {
+    const currentBalance = currentTB.find((row) => row.cuenta_codigo === code)?.saldo_final || 0
+    const priorYearBalance = priorYearTB?.find((row) => row.cuenta_codigo === code)?.saldo_final || null
+    const detail = accountDetails.get(code)
+
+    return {
+      cuentaCodigo: code,
+      cuentaNombre: detail?.nombre || 'Unknown',
+      level: detail?.level || 4,
+      currentBalance,
+      priorYearBalance,
+    }
+  })
 
   return {
     balanceSheet,
     solvencyMetrics,
     solvencySeries,
     liabilityAccounts,
+    allAccounts,
     plData,
   }
 }
