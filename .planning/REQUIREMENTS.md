@@ -76,9 +76,9 @@ Requirements for milestone v1.1: Production & Macro Trends.
 
 ### Production Deployment
 
-- [ ] **DEPLOY-01**: App builds with standalone output and deploys to Railway with HTTPS
+- [x] **DEPLOY-01**: App builds with standalone output and deploys to Railway with HTTPS
 - [ ] **DEPLOY-02**: All environment variables (Supabase URL/key, Banxico/FRED keys) configured server-side in Railway
-- [ ] **DEPLOY-03**: Health check endpoint (/api/health) responds for Railway monitoring
+- [x] **DEPLOY-03**: Health check endpoint (/api/health) responds for Railway monitoring
 - [ ] **DEPLOY-04**: Railway cron service deployed and populating external_data on schedule
 
 ### Macroeconomic Trends
@@ -175,9 +175,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DEPLOY-01 | Phase 11 | Pending |
+| DEPLOY-01 | Phase 11 | Complete |
 | DEPLOY-02 | Phase 11 | Pending |
-| DEPLOY-03 | Phase 11 | Pending |
+| DEPLOY-03 | Phase 11 | Complete |
 | DEPLOY-04 | Phase 11 | Pending |
 | MACRO-01 | Phase 12 | Pending |
 | MACRO-02 | Phase 12 | Pending |
