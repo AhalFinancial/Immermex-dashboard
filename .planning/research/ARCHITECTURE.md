@@ -1,831 +1,964 @@
-# Architecture Research
+# Architecture Integration: Railway Deployment & Macro Trends
 
-**Domain:** Financial dashboard with Excel ETL pipeline
-**Researched:** 2026-03-15
+**Domain:** Production deployment and macroeconomic visualization for existing financial dashboard
+**Researched:** 2026-03-22
 **Confidence:** HIGH
 
-## Standard Architecture
+## Integration Overview
 
-### System Overview
+This milestone adds **two distinct capabilities** to existing Next.js + Supabase + Recharts architecture:
+
+1. **Production deployment to Railway** — Make dashboard accessible via public URL
+2. **Macroeconomic trend visualization** — Historical charts for FIX USD/MXN, Brent, Gas prices
+
+Both integrate with existing infrastructure without requiring architectural changes.
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                    EXISTING ARCHITECTURE (v1.0)                         │
+├────────────────────────────────────────────────────────────────────────┤
+│  Next.js 14 App Router (src/app/)                                      │
+│  ├─ Server Components for data fetching                                │
+│  ├─ Server Actions for mutations                                       │
+│  ├─ Client Components for interactivity (Recharts)                     │
+│  └─ Supabase client via createClient() helpers                         │
+│                                                                         │
+│  Supabase PostgreSQL                                                   │
+│  ├─ Granular tables (trial_balance, sales_transactions, etc.)          │
+│  ├─ Dimension tables (dim_period, dim_client, etc.)                    │
+│  └─ external_data table (series_id, date, value) ← ALREADY EXISTS      │
+│                                                                         │
+│  Railway Cron Service (railway-cron/ directory) ← ALREADY EXISTS       │
+│  └─ fetch-external-data.ts (Banxico FIX, FRED Brent, FRED Gas)         │
+└────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────────────────┐
+│                   NEW: v1.1 INTEGRATION POINTS                          │
+├────────────────────────────────────────────────────────────────────────┤
+│  [1] Railway Deployment Configuration                                   │
+│      ├─ next.config.ts: Add output: "standalone"                       │
+│      ├─ package.json: Update start script                              │
+│      ├─ Railway service: Link GitHub repo, set env vars                │
+│      └─ Railway cron service: Deploy railway-cron/ as separate service │
+│                                                                         │
+│  [2] Macroeconomic Trend Components (NEW)                              │
+│      ├─ MacroTrendChart component (reuses TrendSection pattern)        │
+│      ├─ fetchMacroTrendData() server function                          │
+│      ├─ Add to /dashboard page (existing)                              │
+│      └─ Add to /report page (existing, printable)                      │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+## Integration Point 1: Railway Deployment
+
+### What Changes
+
+**MODIFIED FILES:**
+- `next.config.ts` — Add `output: "standalone"` for self-hosted deployment
+- `package.json` — Update start script to `"start": "node .next/standalone/server.js"`
+- `.env.local` — Document environment variables (used as Railway reference)
+
+**NEW FILES:**
+- `railway.toml` (optional) — Railway service configuration if custom build needed
+- `.railwayignore` (optional) — Exclude dev files from deployment
+
+**NO CHANGES NEEDED:**
+- Existing codebase works as-is (Next.js 14 App Router fully Railway-compatible)
+- Supabase connection already uses env vars (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY)
+- Server Actions already work in production environment
+
+### Deployment Architecture
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                        RAILWAY PLATFORM                           │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  Service 1: Next.js App (Main Dashboard)                   │  │
+│  │  ├─ GitHub repo: main branch auto-deploy                   │  │
+│  │  ├─ Build: npm install && npm run build                    │  │
+│  │  ├─ Start: node .next/standalone/server.js                 │  │
+│  │  ├─ Domain: immermex-dashboard.up.railway.app (generated)  │  │
+│  │  └─ Env vars: NEXT_PUBLIC_SUPABASE_URL,                    │  │
+│  │               NEXT_PUBLIC_SUPABASE_ANON_KEY                 │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                                                                   │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │  Service 2: Cron Job (External Data Fetcher)               │  │
+│  │  ├─ Root directory: railway-cron/                          │  │
+│  │  ├─ Schedule: 0 6 * * * (6am UTC daily)                    │  │
+│  │  ├─ Start: npm start (runs fetch-external-data.ts)         │  │
+│  │  └─ Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,     │  │
+│  │               BANXICO_TOKEN, FRED_API_KEY                   │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘
+                              ↓ connects to
+┌──────────────────────────────────────────────────────────────────┐
+│                    SUPABASE (EXTERNAL)                            │
+│  ├─ PostgreSQL (all tables including external_data)              │
+│  ├─ Storage (uploaded Excel files)                               │
+│  └─ Auth (future multi-user)                                     │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### Railway Environment Variables Configuration
+
+**Service 1: Next.js App**
+```bash
+# Public variables (safe in client bundle)
+NEXT_PUBLIC_SUPABASE_URL=https://xxxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGc...
+
+# Server-only variables (optional for future)
+# NODE_ENV=production (Railway sets automatically)
+```
+
+**Service 2: Cron Job**
+```bash
+# Database access
+SUPABASE_URL=https://xxxxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGc... # Service role, NOT anon key
+
+# API credentials
+BANXICO_TOKEN=xxxxxxxxxxxxxxxxxxxxx
+FRED_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Execution mode
+BACKFILL=false  # true for initial 3-year backfill, false for daily 7-day updates
+```
+
+### Build & Deploy Process
+
+**GitHub Integration (Recommended):**
+```
+[Push to main branch]
+    ↓
+[Railway webhook triggers]
+    ↓
+[Railway clones repo]
+    ↓
+[npm install]
+    ↓
+[npm run build] → Creates .next/standalone/
+    ↓
+[Railway starts: node .next/standalone/server.js]
+    ↓
+[Health check: GET /]
+    ↓
+[Generate domain or map custom domain]
+    ↓
+[Live at https://immermex-dashboard.up.railway.app]
+```
+
+**Cron Service Deployment:**
+```
+[Create second Railway service]
+    ↓
+[Set root directory: railway-cron]
+    ↓
+[Set cron schedule: 0 6 * * *]
+    ↓
+[Set env vars: SUPABASE_*, BANXICO_TOKEN, FRED_API_KEY]
+    ↓
+[Railway runs npm start daily at 6am UTC]
+    ↓
+[Script fetches data → upserts to external_data → exits]
+```
+
+### Configuration Requirements
+
+**next.config.ts:**
+```typescript
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  output: "standalone",  // ← NEW: Required for Railway deployment
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '10mb'  // ← EXISTING: Keep for Excel uploads
+    }
+  }
+};
+
+export default nextConfig;
+```
+
+**package.json:**
+```json
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "node .next/standalone/server.js",  // ← MODIFIED: Was "next start"
+    "lint": "next lint"
+  }
+}
+```
+
+**railway.toml (optional, only if custom build needed):**
+```toml
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+startCommand = "node .next/standalone/server.js"
+healthcheckPath = "/"
+healthcheckTimeout = 100
+```
+
+### Railway Cron Service Configuration
+
+**Existing Structure (No Code Changes Needed):**
+```
+railway-cron/
+├── package.json          # ← Scripts already correct
+├── tsconfig.json         # ← TypeScript config
+├── .env.example          # ← Template for env vars
+└── fetch-external-data.ts # ← Cron job script (ALREADY EXISTS)
+```
+
+**Cron Schedule Format:**
+```
+# Standard Unix crontab format (UTC timezone)
+# minute hour day_of_month month day_of_week
+
+0 6 * * *    # Daily at 6am UTC (1am Mexico City in winter, midnight in summer)
+0 */6 * * *  # Every 6 hours
+0 0 * * 1    # Weekly on Monday at midnight UTC
+```
+
+**Railway Cron Limitations:**
+- Minimum interval: 5 minutes
+- Timezone: UTC only (adjust schedule for local time)
+- Execution not guaranteed to the minute (may vary by several minutes)
+- If previous execution still running, new execution is skipped
+
+### Data Flow: External Data Integration
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  EXISTING DATA FLOW (Already Implemented)                        │
+└─────────────────────────────────────────────────────────────────┘
+
+[Railway Cron: 6am UTC daily]
+    ↓
+[fetch-external-data.ts executes]
+    ↓
+[Parallel API calls]
+    ├─ Banxico API → FIX USD/MXN (SF43718)
+    ├─ FRED API → Brent Crude (DCOILBRENTEU)
+    └─ FRED API → Natural Gas (DHHNGSP)
+    ↓
+[Parse responses → transform to {series_id, date, value}[]]
+    ↓
+[Supabase upsert to external_data table]
+    ├─ ON CONFLICT (series_id, date) DO UPDATE
+    └─ Idempotent: safe to rerun
+    ↓
+[Script exits (status 0)]
+
+┌─────────────────────────────────────────────────────────────────┐
+│  EXISTING UI INTEGRATION (Navbar Indicators)                     │
+└─────────────────────────────────────────────────────────────────┘
+
+[User loads dashboard page]
+    ↓
+[SidebarNav component renders]
+    ↓
+[ExternalDataIndicators component (client)]
+    ├─ useEffect: fetch('/api/external-data')
+    └─ API route: /api/external-data/route.ts
+        ├─ Server Action queries: get_latest_external_data RPC
+        └─ Returns: {fix_rate, brent_price, gas_price, updated_at}
+    ↓
+[Display in navbar footer: FIX • Brent • Gas]
+```
+
+**Key Point:** Data fetching infrastructure **already exists**. This milestone only adds **historical trend visualization**.
+
+## Integration Point 2: Macroeconomic Trend Visualization
+
+### What's New
+
+**NEW COMPONENTS:**
+- `MacroTrendChart.tsx` — Multi-series line chart for historical trends
+- `fetchMacroTrendData()` — Server function to query external_data table
+
+**MODIFIED PAGES:**
+- `/dashboard/page.tsx` — Add MacroTrendChart section
+- `/report/page.tsx` — Add macro trends to printable report
+
+**DATA SOURCE:**
+- `external_data` table — **Already populated by railway-cron service**
+- Columns: `series_id`, `date`, `value`, `fetched_at`
+- Series IDs: `BANXICO_FIX_USDMXN`, `DCOILBRENTEU`, `DHHNGSP`
+
+### Component Architecture
+
+**Pattern: Reuse Existing TrendSection Structure**
+
+The app already has `TrendSection` component (src/app/sales/components/TrendSection.tsx) that handles:
+- Multi-series line charts with Recharts
+- Flexible data structure (configurable series)
+- Responsive container
+- Formatted tooltips
+- Spanish month labels
+
+**Comparison:**
+
+| Feature | Existing TrendSection | New MacroTrendChart |
+|---------|----------------------|---------------------|
+| Chart type | AreaChart + Line | LineChart (no area fill needed) |
+| Data source | Sales/P&L monthly aggregates | external_data table time series |
+| Series config | Hardcoded (actual, budget) or prop-based | Prop-based (FIX, Brent, Gas) |
+| X-axis | Month names (Ene, Feb, Mar) | Date strings (formatted) |
+| Y-axis | Currency/percentage/number | Currency/number (different scales) |
+| Tooltip | Shared formatters | Shared formatters (reuse) |
+
+**Design Decision:** Create `MacroTrendChart` as specialized variant rather than extending TrendSection because:
+1. Different data shape (date-based vs month-based)
+2. Different axis requirements (dual Y-axis for different scales)
+3. Print-specific layout needs (horizontal timeline for report page)
+
+### New Component Structure
+
+**src/lib/macro/data-fetching.ts (NEW)**
+```typescript
+import 'server-only'
+import { createClient } from '@/lib/supabase/server'
+
+export interface MacroDataPoint {
+  date: string
+  fix_rate: number | null
+  brent_price: number | null
+  gas_price: number | null
+}
+
+/**
+ * Fetch historical macroeconomic data for trend visualization
+ * @param startDate ISO date string (YYYY-MM-DD)
+ * @param endDate ISO date string (YYYY-MM-DD)
+ */
+export async function fetchMacroTrendData(
+  startDate: string,
+  endDate: string
+): Promise<MacroDataPoint[]> {
+  const supabase = await createClient()
+
+  // Query all three series in parallel
+  const [fixData, brentData, gasData] = await Promise.all([
+    supabase
+      .from('external_data')
+      .select('date, value')
+      .eq('series_id', 'BANXICO_FIX_USDMXN')
+      .gte('date', startDate)
+      .lte('date', endDate)
+      .order('date', { ascending: true }),
+
+    supabase
+      .from('external_data')
+      .select('date, value')
+      .eq('series_id', 'DCOILBRENTEU')
+      .gte('date', startDate)
+      .lte('date', endDate)
+      .order('date', { ascending: true }),
+
+    supabase
+      .from('external_data')
+      .select('date, value')
+      .eq('series_id', 'DHHNGSP')
+      .gte('date', startDate)
+      .lte('date', endDate)
+      .order('date', { ascending: true })
+  ])
+
+  // Combine into single timeline (outer join on date)
+  const dateMap = new Map<string, MacroDataPoint>()
+
+  fixData.data?.forEach(d => {
+    dateMap.set(d.date, { date: d.date, fix_rate: d.value, brent_price: null, gas_price: null })
+  })
+
+  brentData.data?.forEach(d => {
+    const existing = dateMap.get(d.date)
+    if (existing) {
+      existing.brent_price = d.value
+    } else {
+      dateMap.set(d.date, { date: d.date, fix_rate: null, brent_price: d.value, gas_price: null })
+    }
+  })
+
+  gasData.data?.forEach(d => {
+    const existing = dateMap.get(d.date)
+    if (existing) {
+      existing.gas_price = d.value
+    } else {
+      dateMap.set(d.date, { date: d.date, fix_rate: null, brent_price: null, gas_price: d.value })
+    }
+  })
+
+  return Array.from(dateMap.values()).sort((a, b) => a.date.localeCompare(b.date))
+}
+```
+
+**src/components/charts/MacroTrendChart.tsx (NEW)**
+```typescript
+'use client'
+
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts'
+import { CHART_COLORS } from '@/lib/charts/colors'
+import { formatCurrency, formatNumber } from '@/lib/charts/formatters'
+import type { MacroDataPoint } from '@/lib/macro/data-fetching'
+
+interface MacroTrendChartProps {
+  data: MacroDataPoint[]
+  title?: string
+  height?: number
+}
+
+export function MacroTrendChart({ data, title, height = 400 }: MacroTrendChartProps) {
+  // Format date for display (YYYY-MM-DD → MMM YYYY)
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr)
+    return date.toLocaleDateString('es-MX', { month: 'short', year: 'numeric' })
+  }
+
+  // Transform data for Recharts
+  const chartData = data.map(d => ({
+    date: formatDate(d.date),
+    'FIX USD/MXN': d.fix_rate,
+    'Brent (USD/bbl)': d.brent_price,
+    'Gas (USD/MMBtu)': d.gas_price
+  }))
+
+  return (
+    <div className="w-full">
+      {title && <h3 className="text-lg font-semibold mb-4">{title}</h3>}
+      <ResponsiveContainer width="100%" height={height}>
+        <LineChart data={chartData}>
+          <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+          <XAxis
+            dataKey="date"
+            tick={{ fill: CHART_COLORS.axis, fontSize: 12 }}
+            tickLine={{ stroke: CHART_COLORS.axis }}
+            interval="preserveStartEnd"
+          />
+          <YAxis
+            yAxisId="left"
+            label={{ value: 'FIX (MXN)', angle: -90, position: 'insideLeft' }}
+            tick={{ fill: CHART_COLORS.axis }}
+            tickFormatter={(value) => formatCurrency(value, 2)}
+          />
+          <YAxis
+            yAxisId="right"
+            orientation="right"
+            label={{ value: 'Commodities (USD)', angle: 90, position: 'insideRight' }}
+            tick={{ fill: CHART_COLORS.axis }}
+            tickFormatter={(value) => formatNumber(value)}
+          />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: 'white',
+              border: '1px solid #e2e8f0',
+              borderRadius: '6px',
+            }}
+            formatter={(value: unknown, name: string) => {
+              const val = value as number | null
+              if (val === null) return 'N/A'
+              return name.includes('FIX') ? formatCurrency(val, 2) : formatNumber(val)
+            }}
+          />
+          <Legend wrapperStyle={{ paddingTop: '20px' }} iconType="line" />
+
+          {/* FIX line (left Y-axis) */}
+          <Line
+            yAxisId="left"
+            type="monotone"
+            dataKey="FIX USD/MXN"
+            stroke={CHART_COLORS.actual}
+            strokeWidth={2}
+            dot={false}
+            connectNulls
+          />
+
+          {/* Brent line (right Y-axis) */}
+          <Line
+            yAxisId="right"
+            type="monotone"
+            dataKey="Brent (USD/bbl)"
+            stroke="#f59e0b"  // amber-500
+            strokeWidth={2}
+            dot={false}
+            connectNulls
+          />
+
+          {/* Gas line (right Y-axis) */}
+          <Line
+            yAxisId="right"
+            type="monotone"
+            dataKey="Gas (USD/MMBtu)"
+            stroke="#8b5cf6"  // violet-500
+            strokeWidth={2}
+            dot={false}
+            connectNulls
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+```
+
+### Page Integration
+
+**Modified: src/app/dashboard/page.tsx**
+```typescript
+// EXISTING IMPORTS
+import { fetchAvailablePeriods } from '@/lib/kpi/data-fetching'
+// ... other existing imports
+
+// NEW IMPORT
+import { fetchMacroTrendData } from '@/lib/macro/data-fetching'
+import { MacroTrendChart } from '@/components/charts/MacroTrendChart'
+
+export default async function DashboardPage({ searchParams }: DashboardPageProps) {
+  // ... existing code for period selection, KPIs, etc.
+
+  // NEW: Fetch macro trend data (last 12 months)
+  const endDate = new Date().toISOString().split('T')[0]
+  const startDate = new Date()
+  startDate.setMonth(startDate.getMonth() - 12)
+  const macroData = await fetchMacroTrendData(
+    startDate.toISOString().split('T')[0],
+    endDate
+  )
+
+  return (
+    <main className="container mx-auto px-4 py-6">
+      {/* EXISTING SECTIONS */}
+      <PeriodSelector periods={availablePeriods} currentPeriod={currentPeriod} />
+      <KPICards data={kpiData} />
+      {/* ... other existing sections */}
+
+      {/* NEW SECTION: Macroeconomic Trends */}
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold mb-6">Tendencias Macroeconómicas</h2>
+        <MacroTrendChart
+          data={macroData}
+          title="Tipo de Cambio y Commodities (Últimos 12 Meses)"
+          height={400}
+        />
+      </section>
+    </main>
+  )
+}
+```
+
+**Modified: src/app/report/page.tsx**
+```typescript
+// EXISTING IMPORTS
+import { fetchAvailablePeriods } from '@/lib/kpi/data-fetching'
+// ... other existing imports
+
+// NEW IMPORT
+import { fetchMacroTrendData } from '@/lib/macro/data-fetching'
+import { MacroTrendChart } from '@/components/charts/MacroTrendChart'
+
+export default async function ReportPage({ searchParams }: ReportPageProps) {
+  // ... existing code for report sections
+
+  // NEW: Fetch macro trend data (YTD)
+  const year = currentPeriod.year
+  const startDate = `${year}-01-01`
+  const endDate = `${year}-12-31`
+  const macroData = await fetchMacroTrendData(startDate, endDate)
+
+  return (
+    <main className="container mx-auto px-4 py-6 print:py-0">
+      {/* EXISTING SECTIONS */}
+      <ReportHeader period={currentPeriod} scenario={scenario} />
+      <ReportResultados data={resultadosData} />
+      <ReportFlujo data={flujoData} />
+      <ReportCapital data={capitalData} />
+      <ReportInventario data={inventarioData} />
+
+      {/* NEW SECTION: Print-friendly macro trends */}
+      <section className="mt-8 page-break-before print:mt-4">
+        <h2 className="text-xl font-bold mb-4">Contexto Macroeconómico {year}</h2>
+        <MacroTrendChart
+          data={macroData}
+          height={300}
+        />
+      </section>
+
+      <PrintButton />
+    </main>
+  )
+}
+```
+
+### Dual Y-Axis Rationale
+
+**Problem:** FIX (18-22 MXN range) and commodities (Brent 60-90 USD, Gas 2-4 USD) have different scales. Single Y-axis makes one series invisible.
+
+**Solution:** Dual Y-axis with:
+- Left axis: FIX USD/MXN (MXN currency scale)
+- Right axis: Brent & Gas (USD commodity scale)
+
+**Alternative Considered:** Normalize all series to percentage change from baseline. **Rejected** because absolute values are more intuitive for financial analysis.
+
+## Data Flow: Complete Picture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         PRESENTATION LAYER                           │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐            │
-│  │ Dashboard│  │  Upload  │  │ Financial│  │  Admin   │            │
-│  │  Pages   │  │   UI     │  │  Charts  │  │  Panel   │            │
-│  │(Server)  │  │(Client)  │  │(Client)  │  │(Server)  │            │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘            │
-│       │             │             │             │                   │
-├───────┴─────────────┴─────────────┴─────────────┴───────────────────┤
-│                      BUSINESS LOGIC LAYER                            │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌────────────────────────────────────────────────────────────┐     │
-│  │              ETL Pipeline Controller                        │     │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐   │     │
-│  │  │ Extract  │→ │Validate  │→ │Transform │→ │  Load    │   │     │
-│  │  │  Parser  │  │ Engine   │  │  Engine  │  │  Engine  │   │     │
-│  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘   │     │
-│  └────────────────────────────────────────────────────────────┘     │
-│  ┌────────────────────────────────────────────────────────────┐     │
-│  │              Dashboard Query Service                        │     │
-│  │  (Server Actions & Data Fetching)                          │     │
-│  └────────────────────────────────────────────────────────────┘     │
-│  ┌────────────────────────────────────────────────────────────┐     │
-│  │           External API Integration Service                  │     │
-│  │  (Banxico API Client with Rate Limiting)                   │     │
-│  └────────────────────────────────────────────────────────────┘     │
-├─────────────────────────────────────────────────────────────────────┤
-│                         DATA LAYER                                   │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐              │
-│  │   Supabase   │  │   Supabase   │  │   Supabase   │              │
-│  │  PostgreSQL  │  │   Storage    │  │     Auth     │              │
-│  │              │  │              │  │              │              │
-│  │ • Control    │  │ • File       │  │ • Single     │              │
-│  │   Tables     │  │   Buckets    │  │   User       │              │
-│  │ • Granular   │  │ • Version    │  │ • RLS        │              │
-│  │   Tables     │  │   Control    │  │   Policies   │              │
-│  │ • Dimensions │  │              │  │              │              │
-│  │ • Views/Marts│  │              │  │              │              │
-│  └──────────────┘  └──────────────┘  └──────────────┘              │
+│  EXTERNAL DATA PIPELINE (Already Implemented)                        │
 └─────────────────────────────────────────────────────────────────────┘
+
+[Railway Cron: Daily 6am UTC]
+    ↓
+[Banxico API + FRED API]
+    ↓
+[external_data table]
+    ├─ BANXICO_FIX_USDMXN: ~365 rows/year
+    ├─ DCOILBRENTEU: ~250 rows/year (weekdays only)
+    └─ DHHNGSP: ~250 rows/year (weekdays only)
+
+┌─────────────────────────────────────────────────────────────────────┐
+│  NEW: MACRO TREND VISUALIZATION                                      │
+└─────────────────────────────────────────────────────────────────────┘
+
+[User visits /dashboard or /report]
+    ↓
+[Server Component page.tsx]
+    ↓
+[fetchMacroTrendData(startDate, endDate)] ← NEW function
+    ├─ Query external_data (series_id, date range)
+    ├─ Combine three series on date timeline
+    └─ Return MacroDataPoint[]
+    ↓
+[Pass data as props to MacroTrendChart] ← NEW component
+    ↓
+[Client Component renders Recharts LineChart]
+    ├─ Dual Y-axis (FIX left, commodities right)
+    ├─ Three Line series (FIX, Brent, Gas)
+    └─ Formatted tooltips
+    ↓
+[User sees historical trends]
+    └─ Print-friendly on /report page
+
+┌─────────────────────────────────────────────────────────────────────┐
+│  EXISTING: NAVBAR INDICATORS (Unchanged)                             │
+└─────────────────────────────────────────────────────────────────────┘
+
+[SidebarNav → ExternalDataIndicators]
+    ↓
+[API route: /api/external-data]
+    ↓
+[RPC: get_latest_external_data()]
+    ↓
+[Display latest values: FIX • Brent • Gas]
 ```
 
-### Component Responsibilities
-
-| Component | Responsibility | Typical Implementation |
-|-----------|----------------|------------------------|
-| **Upload UI** | File selection, drag-drop, upload progress, client-side validation | Next.js Client Component with `'use client'`, HTML5 file input, FormData API |
-| **ETL Controller** | Orchestrates Extract-Validate-Transform-Load pipeline, manages batch lifecycle | Next.js Server Action with transaction handling |
-| **Extract Parser** | Reads Excel files, extracts sheets, converts to structured data | SheetJS (xlsx) library in Node.js environment |
-| **Validate Engine** | Schema validation, business rules, data quality checks, creates error records | Zod schemas, custom validators, writes to `upload_validation_errors` |
-| **Transform Engine** | Data normalization, dimension lookups, calculations, enrichment | SQL functions, TypeScript transformations |
-| **Load Engine** | Idempotent insert/update, version control, lineage tracking | PostgreSQL UPSERT with batch_id, transaction-wrapped |
-| **Dashboard Pages** | KPI cards, financial charts, trend analysis | Next.js Server Components (data fetching) + Client Components (interactivity) |
-| **Query Service** | Data mart queries, aggregations, period comparisons | Server Actions with Supabase client, queries views/marts |
-| **External API Service** | Banxico SIE integration, rate limiting, caching | Server-side API client with fetch caching |
-| **Storage Service** | Upload file management, version retention | Supabase Storage SDK with bucket organization |
-| **Control Tables** | Upload batch tracking, file registry, validation error log | PostgreSQL tables with foreign key relationships |
-| **Dimension Tables** | Master data for accounts, periods, customers, products | PostgreSQL tables with unique constraints |
-| **Granular Tables** | Transactional financial data at lowest grain | PostgreSQL tables partitioned by period |
-| **Data Marts (Views)** | Pre-aggregated analytics, denormalized for dashboard queries | PostgreSQL materialized or regular views |
-
-## Recommended Project Structure
-
-```
-C:/Users/eduar/AHAL/IMMERMEX/
-├── src/
-│   ├── app/                          # Next.js App Router
-│   │   ├── (dashboard)/              # Route group for authenticated dashboard
-│   │   │   ├── layout.tsx            # Dashboard shell (server component)
-│   │   │   ├── page.tsx              # Overview dashboard (server component)
-│   │   │   ├── upload/               # Upload flow
-│   │   │   │   ├── page.tsx          # Upload interface (client component)
-│   │   │   │   └── _components/      # Upload-specific components
-│   │   │   │       ├── file-dropzone.tsx
-│   │   │   │       ├── upload-progress.tsx
-│   │   │   │       └── validation-results.tsx
-│   │   │   ├── sales/                # Sales dashboard
-│   │   │   │   └── page.tsx
-│   │   │   ├── profitability/        # Profitability dashboard
-│   │   │   │   └── page.tsx
-│   │   │   ├── cashflow/             # Cashflow dashboard
-│   │   │   │   └── page.tsx
-│   │   │   └── inventory/            # Inventory dashboard
-│   │   │       └── page.tsx
-│   │   ├── api/                      # API routes (if needed for webhooks)
-│   │   ├── layout.tsx                # Root layout
-│   │   └── globals.css               # Global styles
-│   │
-│   ├── components/                   # Reusable UI components
-│   │   ├── ui/                       # Base UI components (shadcn/ui style)
-│   │   │   ├── button.tsx
-│   │   │   ├── card.tsx
-│   │   │   ├── table.tsx
-│   │   │   └── chart.tsx
-│   │   ├── charts/                   # Financial chart components
-│   │   │   ├── yoy-line-chart.tsx
-│   │   │   ├── waterfall-chart.tsx
-│   │   │   └── metric-card.tsx
-│   │   └── layout/                   # Layout components
-│   │       ├── sidebar.tsx
-│   │       └── header.tsx
-│   │
-│   ├── lib/                          # Business logic & utilities
-│   │   ├── etl/                      # ETL pipeline logic
-│   │   │   ├── parser.ts             # Excel parsing
-│   │   │   ├── validator.ts          # Schema validation
-│   │   │   ├── transformer.ts        # Data transformation
-│   │   │   ├── loader.ts             # Database loading
-│   │   │   └── schemas/              # Zod schemas for each file type
-│   │   │       ├── trial-balance.ts
-│   │   │       ├── sales-transactions.ts
-│   │   │       └── inventory.ts
-│   │   ├── data/                     # Data access layer
-│   │   │   ├── dashboard-queries.ts  # Dashboard data fetching
-│   │   │   ├── upload-queries.ts     # Upload metadata queries
-│   │   │   └── dimension-queries.ts  # Master data queries
-│   │   ├── integrations/             # External API clients
-│   │   │   └── banxico-client.ts     # Banxico SIE API
-│   │   ├── supabase/                 # Supabase configuration
-│   │   │   ├── client.ts             # Browser client
-│   │   │   ├── server.ts             # Server client
-│   │   │   └── storage.ts            # Storage helpers
-│   │   └── utils/                    # Shared utilities
-│   │       ├── date.ts               # Date manipulation
-│   │       ├── format.ts             # Number/currency formatting
-│   │       └── constants.ts          # Application constants
-│   │
-│   ├── actions/                      # Next.js Server Actions
-│   │   ├── upload-actions.ts         # File upload orchestration
-│   │   ├── etl-actions.ts            # ETL pipeline execution
-│   │   └── dashboard-actions.ts      # Dashboard mutations
-│   │
-│   └── types/                        # TypeScript types
-│       ├── database.ts               # Database types (auto-generated)
-│       ├── etl.ts                    # ETL pipeline types
-│       └── dashboard.ts              # Dashboard data types
-│
-├── supabase/                         # Supabase project files
-│   ├── migrations/                   # Database migrations
-│   │   ├── 001_control_tables.sql
-│   │   ├── 002_granular_tables.sql
-│   │   ├── 003_dimension_tables.sql
-│   │   └── 004_views_marts.sql
-│   ├── seed.sql                      # Initial seed data
-│   └── config.toml                   # Supabase config
-│
-├── public/                           # Static assets
-├── .env.local                        # Environment variables
-├── next.config.js                    # Next.js configuration
-├── tailwind.config.ts                # Tailwind CSS configuration
-└── package.json                      # Dependencies
-```
-
-### Structure Rationale
-
-- **`app/(dashboard)/`:** Route group keeps authenticated pages together without affecting URLs. Server Components by default reduce client bundle size.
-- **`app/*/page.tsx`:** Each dashboard page is a Server Component that fetches data server-side, passing only serialized props to Client Components.
-- **`components/`:** Organized by function (ui, charts, layout). Client Components marked with `'use client'` only where interactivity needed.
-- **`lib/etl/`:** Core ETL logic isolated from UI. Pure TypeScript modules testable independently of Next.js.
-- **`lib/data/`:** Data access layer abstracts Supabase queries. Server-side only (use `server-only` package).
-- **`actions/`:** Server Actions for mutations. Colocated with feature or in dedicated directory based on team preference.
-- **`supabase/migrations/`:** Version-controlled schema changes. Each migration numbered and immutable.
-
-## Architectural Patterns
-
-### Pattern 1: Idempotent ETL Pipeline
-
-**What:** ETL pipeline designed to produce identical results when run multiple times for the same input, preventing duplicate data and enabling safe retries.
-
-**When to use:** All data loading operations, especially batch uploads where failures may require reruns.
-
-**Trade-offs:**
-- **Pros:** Safe retries, simplified error recovery, backfill capability
-- **Cons:** Requires unique keys, slightly more complex loading logic
-
-**Example:**
-```typescript
-// lib/etl/loader.ts
-import { createClient } from '@/lib/supabase/server'
-
-export async function loadTrialBalance(
-  batchId: string,
-  records: TrialBalanceRecord[]
-) {
-  const supabase = createClient()
-
-  // Delete existing data for this batch (if rerun)
-  await supabase
-    .from('gl_trial_balance')
-    .delete()
-    .eq('batch_id', batchId)
-
-  // Insert new data with batch_id for traceability
-  const { error } = await supabase
-    .from('gl_trial_balance')
-    .insert(
-      records.map(r => ({
-        ...r,
-        batch_id: batchId,
-        loaded_at: new Date().toISOString()
-      }))
-    )
-
-  if (error) throw error
-
-  // Update batch status
-  await supabase
-    .from('upload_batches')
-    .update({
-      status: 'completed',
-      records_loaded: records.length
-    })
-    .eq('id', batchId)
-}
-```
-
-### Pattern 2: Staged ETL with Control Tables
-
-**What:** Multi-stage ETL process with metadata tracking at each stage (file upload → validation → staging → production) using control tables for lineage and audit trails.
-
-**When to use:** Complex data pipelines requiring validation, approval workflows, or regulatory compliance.
-
-**Trade-offs:**
-- **Pros:** Full audit trail, enables rollback, supports data governance
-- **Cons:** Additional database overhead, more tables to maintain
-
-**Example:**
-```typescript
-// actions/upload-actions.ts
-'use server'
-
-import { createClient } from '@/lib/supabase/server'
-import { parseExcel } from '@/lib/etl/parser'
-import { validateTrialBalance } from '@/lib/etl/validator'
-import { loadTrialBalance } from '@/lib/etl/loader'
-
-export async function processUpload(formData: FormData) {
-  const supabase = createClient()
-
-  // Stage 1: Create batch record
-  const { data: batch } = await supabase
-    .from('upload_batches')
-    .insert({
-      status: 'processing',
-      started_at: new Date().toISOString()
-    })
-    .select()
-    .single()
-
-  try {
-    // Stage 2: Upload to Storage
-    const file = formData.get('file') as File
-    const filePath = `${batch.id}/${file.name}`
-    await supabase.storage
-      .from('immermex_monthly_uploads')
-      .upload(filePath, file)
-
-    // Stage 3: Register file
-    await supabase.from('uploaded_files').insert({
-      batch_id: batch.id,
-      file_name: file.name,
-      file_path: filePath,
-      file_type: 'trial_balance'
-    })
-
-    // Stage 4: Extract & Parse
-    const records = await parseExcel(file)
-
-    // Stage 5: Validate
-    const validation = await validateTrialBalance(records)
-    if (validation.errors.length > 0) {
-      // Log validation errors
-      await supabase.from('upload_validation_errors').insert(
-        validation.errors.map(e => ({
-          batch_id: batch.id,
-          error_type: e.type,
-          error_message: e.message,
-          row_number: e.row
-        }))
-      )
-
-      // Mark batch as failed
-      await supabase.from('upload_batches')
-        .update({ status: 'validation_failed' })
-        .eq('id', batch.id)
-
-      return { success: false, errors: validation.errors }
-    }
-
-    // Stage 6: Load to database
-    await loadTrialBalance(batch.id, validation.validRecords)
-
-    return { success: true, batchId: batch.id }
-
-  } catch (error) {
-    // Log error and mark batch as failed
-    await supabase.from('data_load_logs').insert({
-      batch_id: batch.id,
-      log_level: 'error',
-      message: error.message
-    })
-
-    await supabase.from('upload_batches')
-      .update({ status: 'failed' })
-      .eq('id', batch.id)
-
-    throw error
-  }
-}
-```
-
-### Pattern 3: Server Component Data Fetching with Client Interactivity
-
-**What:** Dashboard pages fetch data server-side (reducing API calls and exposing no secrets) and pass serialized data to interactive Client Components for charts and filters.
-
-**When to use:** All dashboard pages where data security and performance matter.
-
-**Trade-offs:**
-- **Pros:** Better security, faster initial load, reduced client JS bundle
-- **Cons:** Requires understanding Server vs Client Component boundaries
-
-**Example:**
-```typescript
-// app/(dashboard)/sales/page.tsx
-import { createClient } from '@/lib/supabase/server'
-import SalesChart from '@/components/charts/sales-chart'
-
-// Server Component (default)
-export default async function SalesPage() {
-  const supabase = createClient()
-
-  // Data fetched server-side, close to database
-  const { data: salesData } = await supabase
-    .from('vw_sales_ton_yoy')
-    .select('*')
-    .order('period', { ascending: true })
-
-  // Pass serialized data to Client Component
-  return (
-    <div>
-      <h1>Sales Dashboard</h1>
-      <SalesChart data={salesData} />
-    </div>
-  )
-}
-```
-
-```typescript
-// components/charts/sales-chart.tsx
-'use client'
-
-import { useState } from 'react'
-import { LineChart, Line, XAxis, YAxis } from 'recharts'
-
-interface SalesChartProps {
-  data: Array<{period: string, tons: number}>
-}
-
-export default function SalesChart({ data }: SalesChartProps) {
-  const [metric, setMetric] = useState('tons')
-
-  return (
-    <div>
-      <select value={metric} onChange={(e) => setMetric(e.target.value)}>
-        <option value="tons">Tons</option>
-        <option value="revenue">Revenue</option>
-      </select>
-
-      <LineChart width={800} height={400} data={data}>
-        <XAxis dataKey="period" />
-        <YAxis />
-        <Line type="monotone" dataKey={metric} stroke="#8884d8" />
-      </LineChart>
-    </div>
-  )
-}
-```
-
-### Pattern 4: Data Mart Architecture with Views
-
-**What:** Pre-aggregated views (data marts) for dashboard queries instead of complex runtime aggregations, improving query performance.
-
-**When to use:** Complex financial calculations requiring multiple table joins, period-over-period comparisons, or heavy aggregations.
-
-**Trade-offs:**
-- **Pros:** Fast dashboard queries, simplified application code, query optimization at database level
-- **Cons:** Additional views to maintain, potential staleness if using materialized views
-
-**Example:**
-```sql
--- supabase/migrations/004_views_marts.sql
-
--- View: Sales Year-over-Year Comparison
-CREATE OR REPLACE VIEW vw_sales_ton_yoy AS
-SELECT
-  dp.period_key,
-  dp.year,
-  dp.month,
-  SUM(st.quantity_tons) as tons_current,
-  LAG(SUM(st.quantity_tons), 12) OVER (ORDER BY dp.period_key) as tons_prior_year,
-  ROUND(
-    (SUM(st.quantity_tons) - LAG(SUM(st.quantity_tons), 12) OVER (ORDER BY dp.period_key))
-    / NULLIF(LAG(SUM(st.quantity_tons), 12) OVER (ORDER BY dp.period_key), 0) * 100,
-    2
-  ) as yoy_change_pct
-FROM sales_transactions st
-JOIN dim_period dp ON st.period_key = dp.period_key
-GROUP BY dp.period_key, dp.year, dp.month
-ORDER BY dp.period_key;
-```
-
-```typescript
-// lib/data/dashboard-queries.ts
-import 'server-only'
-import { createClient } from '@/lib/supabase/server'
-
-export async function getSalesYoY() {
-  const supabase = createClient()
-
-  // Query pre-aggregated view instead of raw tables
-  const { data, error } = await supabase
-    .from('vw_sales_ton_yoy')
-    .select('*')
-    .order('period_key', { ascending: true })
-
-  if (error) throw error
-  return data
-}
-```
-
-### Pattern 5: External API Caching with Stale-While-Revalidate
-
-**What:** Cache external API responses (like Banxico rates) with automatic revalidation, reducing API calls and improving reliability.
-
-**When to use:** External APIs with rate limits, slow responses, or data that doesn't change frequently.
-
-**Trade-offs:**
-- **Pros:** Reduced external API calls, faster response times, resilience to API outages
-- **Cons:** Potential stale data (acceptable for financial rates that update daily)
-
-**Example:**
-```typescript
-// lib/integrations/banxico-client.ts
-import 'server-only'
-
-const BANXICO_API_URL = 'https://www.banxico.org.mx/SieAPIRest/service/v1/series'
-const CACHE_DURATION = 60 * 60 * 24 // 24 hours
-
-export async function getBanxicoRate(seriesId: string, startDate: string) {
-  // Next.js fetch with cache revalidation
-  const response = await fetch(
-    `${BANXICO_API_URL}/${seriesId}/datos/${startDate}`,
-    {
-      headers: {
-        'Bmx-Token': process.env.BANXICO_API_TOKEN!
-      },
-      next: {
-        revalidate: CACHE_DURATION, // Stale-while-revalidate
-        tags: [`banxico-${seriesId}`] // For manual cache invalidation
-      }
-    }
-  )
-
-  if (!response.ok) {
-    throw new Error(`Banxico API error: ${response.status}`)
-  }
-
-  return response.json()
-}
-
-// For manual cache invalidation when needed
-export async function revalidateBanxicoCache(seriesId: string) {
-  const { revalidateTag } = await import('next/cache')
-  revalidateTag(`banxico-${seriesId}`)
-}
-```
-
-## Data Flow
-
-### ETL Pipeline Flow
-
-```
-[User Uploads Excel File]
-    ↓
-[Client Component] → FormData → [Server Action: processUpload]
-    ↓
-[Create Batch Record] → upload_batches (status: 'processing')
-    ↓
-[Upload to Storage] → Supabase Storage Bucket
-    ↓
-[Register File] → uploaded_files
-    ↓
-[Extract] → Parse Excel with SheetJS
-    ↓
-[Validate] → Zod Schema Validation
-    ├─ [Errors Found] → upload_validation_errors → [STOP]
-    └─ [Valid] → Continue
-        ↓
-[Transform] → Data Normalization, Lookups
-    ↓
-[Load] → Idempotent UPSERT to Granular Tables
-    ↓
-[Update Batch] → upload_batches (status: 'completed')
-    ↓
-[Return Success] → Client Component displays confirmation
-```
-
-### Dashboard Query Flow
-
-```
-[User Requests Dashboard]
-    ↓
-[Next.js Server Component] → Page Render Request
-    ↓
-[Query Data Marts] → Supabase Client (server-side)
-    ↓
-[PostgreSQL Views] → Pre-aggregated Financial Data
-    ↓
-[Serialize Data] → JSON Props
-    ↓
-[Pass to Client Component] → Chart Library (Recharts)
-    ↓
-[Render Interactive Chart] → Browser DOM
-    ↓
-[User Interaction] → Client-side state changes (no network)
-```
-
-### External API Integration Flow
-
-```
-[Dashboard Needs FX Rate]
-    ↓
-[Server Component] → getBanxicoRate()
-    ↓
-[Check Next.js Cache]
-    ├─ [Cache Hit] → Return Cached Data
-    └─ [Cache Miss] → Continue
-        ↓
-[Fetch from Banxico API] → HTTPS Request
-    ↓
-[Store in Cache] → Next.js Data Cache (24hr TTL)
-    ↓
-[Return Rate] → Server Component
-    ↓
-[Calculate Metrics] → Use rate in calculations
-    ↓
-[Render Dashboard] → Display calculated values
-```
-
-### Key Data Flows
-
-1. **Upload-to-Dashboard Flow:** Excel upload → Storage → Control tables → Granular tables → Dimension enrichment → Views/Marts → Dashboard queries → Chart rendering
-2. **Validation Error Flow:** Upload → Parsing → Validation fails → Error records created → User sees validation report → User fixes Excel → Re-uploads → Idempotent reprocessing
-3. **Period Comparison Flow:** Dashboard request → Query view with LAG/LEAD window functions → Return pre-calculated YoY → Render trend chart
-4. **Batch Version Control:** Multiple uploads for same period → Each gets unique batch_id → Views use MAX(batch_id) or explicit version selection → Historical data preserved
-
-## Scaling Considerations
-
-| Scale | Architecture Adjustments |
-|-------|--------------------------|
-| **Single user (current)** | Monolith works perfectly. Server Components for dashboards, Server Actions for ETL. Railway's single instance sufficient. No need for queue systems. PostgreSQL handles 1 concurrent user easily. |
-| **5-10 users** | Add connection pooling (Supabase provides this). Consider materialized views if dashboard queries exceed 2-3 seconds. Monitor ETL pipeline concurrency—if multiple users upload simultaneously, add job queue (BullMQ). Still monolith. |
-| **50-100 users** | Separate ETL processing from web requests using background workers (separate Railway service). Implement materialized views with scheduled refresh (hourly or daily). Add Redis for session management and rate limiting. Consider read replicas for dashboard queries. Edge caching for static dashboards. |
-| **1000+ users** | Full microservices: separate ETL service, separate dashboard API, separate file processing workers. Event-driven architecture with message queue (Kafka/RabbitMQ). Horizontal scaling of Next.js instances behind load balancer. CDN for static assets and dashboard screenshots. Database partitioning by period. |
-
-### Scaling Priorities
-
-1. **First bottleneck (likely at 10+ users):** ETL processing blocking web requests. **Fix:** Move ETL to background workers using BullMQ or Inngest. Server Action creates job → Returns immediately → Worker processes asynchronously → User polls status or receives webhook.
-
-2. **Second bottleneck (likely at 50+ users):** Complex dashboard queries slowing down. **Fix:** Convert frequently accessed views to materialized views. Add incremental refresh strategy. Cache dashboard data in Next.js for 5-15 minutes using `revalidate` option.
-
-## Anti-Patterns
-
-### Anti-Pattern 1: Storing Business Logic in Client Components
-
-**What people do:** Put validation, calculations, or ETL logic in Client Components to "make it feel faster."
+## Component Boundaries
+
+| Component | Responsibility | Type | New/Modified |
+|-----------|---------------|------|--------------|
+| **Railway Next.js Service** | Host dashboard, serve pages, execute Server Actions | Infrastructure | MODIFIED (config only) |
+| **Railway Cron Service** | Fetch external data daily, upsert to Supabase | Infrastructure | EXISTING (no changes) |
+| **next.config.ts** | Build configuration for standalone deployment | Config | MODIFIED (add output: "standalone") |
+| **package.json** | Start script for production server | Config | MODIFIED (update start command) |
+| **fetchMacroTrendData()** | Query external_data table, combine series by date | Server Function | NEW |
+| **MacroTrendChart** | Render multi-series line chart with dual Y-axis | Client Component | NEW |
+| **/dashboard/page.tsx** | Dashboard page with macro trends section | Server Component | MODIFIED (add section) |
+| **/report/page.tsx** | Printable report with macro trends | Server Component | MODIFIED (add section) |
+| **external_data table** | Store historical macroeconomic time series | Database | EXISTING (already populated) |
+| **/api/external-data** | API route for latest macro indicators | API Route | EXISTING (no changes) |
+| **ExternalDataIndicators** | Navbar indicators (FIX, Brent, Gas) | Client Component | EXISTING (no changes) |
+
+## Build Order Recommendation
+
+Based on dependencies:
+
+### Phase 1: Railway Deployment Setup
+**Why first:** Infrastructure must be live before adding features users can access online.
+
+**Tasks:**
+1. Update `next.config.ts` (add `output: "standalone"`)
+2. Update `package.json` start script
+3. Create Railway account, link GitHub repo
+4. Configure Railway service (environment variables)
+5. Deploy and verify dashboard loads
+6. Deploy railway-cron as separate service (cron schedule)
+7. Verify cron job runs and updates external_data
+
+**Validation:** Dashboard accessible via Railway URL, external data updates daily.
+
+**No code changes needed** — only configuration.
+
+### Phase 2: Macro Trend Visualization
+**Why second:** Depends on Railway deployment being live and external_data populated.
+
+**Tasks:**
+1. Create `src/lib/macro/data-fetching.ts` (fetchMacroTrendData)
+2. Create `src/components/charts/MacroTrendChart.tsx`
+3. Modify `src/app/dashboard/page.tsx` (add macro section)
+4. Modify `src/app/report/page.tsx` (add macro section)
+5. Test with real data from production external_data table
+6. Verify print layout on /report page
+
+**Validation:** Macro trends visible on dashboard and report, print-friendly layout works.
+
+**Dependencies:** Requires Phase 1 complete (cron populating external_data).
+
+### Phase Ordering Rationale
+
+**Sequential not parallel** because:
+- Phase 2 depends on Phase 1 infrastructure (Railway deployment must be live)
+- Phase 2 components query external_data table (must be populated by cron)
+- Testing Phase 2 requires production environment (local dev may not have historical data)
+
+**Could parallelize:** Component development (Phase 2) while waiting for Railway approval/setup (Phase 1), but final testing requires Phase 1 complete.
+
+## Scalability Considerations
+
+| Scale | Deployment Architecture | Macro Trend Performance |
+|-------|------------------------|-------------------------|
+| **Current (single user)** | Single Railway service, Railway cron separate. Supabase free tier sufficient. | external_data table: ~1000 rows/year × 3 years = 3K rows. Query time <50ms. Client-side chart render <100ms. No optimization needed. |
+| **10 users** | Same architecture. Supabase connection pooling handles concurrent requests. | Add index on (series_id, date) if not exists. Consider caching macro trend data in Next.js (revalidate: 3600) since data updates only daily. |
+| **100 users** | Scale Railway service horizontally (Railway auto-scaling). Add CDN (Cloudflare) for static assets. | Macro trend queries unchanged (data size constant). Cache API responses at edge (CDN). Pre-aggregate monthly averages if daily granularity not needed. |
+| **1000+ users** | Multiple Railway instances behind load balancer. Separate read replicas for dashboard queries. Edge functions for geographically distributed users. | Serve macro trends from CDN with 1-hour TTL. Pre-compute and cache common date ranges (YTD, last 12 months). Consider materialized view for frequently queried aggregations. |
+
+**Key Insight:** Macro trend data size is **independent of user count** (fixed by calendar time). Scales linearly, not exponentially. Caching is highly effective (data updates once daily).
+
+## Configuration Checklist
+
+### Railway Deployment
+
+**Pre-deployment:**
+- [ ] Supabase project URL and anon key obtained
+- [ ] Railway account created
+- [ ] GitHub repository accessible to Railway
+- [ ] Banxico API token obtained (if not already)
+- [ ] FRED API key obtained (if not already)
+
+**Service 1 (Next.js App):**
+- [ ] `next.config.ts` updated with `output: "standalone"`
+- [ ] `package.json` start script updated
+- [ ] Railway service created from GitHub repo
+- [ ] Environment variables set (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY)
+- [ ] Domain generated or custom domain mapped
+- [ ] Health check passing (GET /)
+- [ ] Dashboard loads and displays data
+
+**Service 2 (Cron Job):**
+- [ ] Railway cron service created
+- [ ] Root directory set to `railway-cron`
+- [ ] Cron schedule configured (e.g., `0 6 * * *`)
+- [ ] Environment variables set (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BANXICO_TOKEN, FRED_API_KEY)
+- [ ] Initial run triggered manually (verify success)
+- [ ] external_data table populated
+- [ ] Scheduled runs executing daily
+
+### Macro Trend Visualization
+
+**Development:**
+- [ ] `src/lib/macro/data-fetching.ts` created and tested
+- [ ] `src/components/charts/MacroTrendChart.tsx` created
+- [ ] Chart renders correctly with sample data
+- [ ] Dual Y-axis scales appropriately
+- [ ] Date formatting displays correctly (Spanish locale)
+- [ ] Tooltips show formatted values
+
+**Integration:**
+- [ ] `/dashboard/page.tsx` modified (macro section added)
+- [ ] `/report/page.tsx` modified (macro section added)
+- [ ] Print layout tested (macro chart fits on page)
+- [ ] Chart renders with real production data
+- [ ] No performance regression (page load time acceptable)
+- [ ] Responsive design works (mobile, tablet, desktop)
+
+## Monitoring & Observability
+
+**Railway Deployment:**
+- Railway Dashboard → Service Logs (stdout/stderr from Next.js)
+- Railway Dashboard → Metrics (CPU, memory, request count)
+- Railway Dashboard → Deployments (build history, rollback capability)
+
+**Cron Job Monitoring:**
+- Railway Dashboard → Cron Service Logs (success/failure per execution)
+- Check external_data table: `SELECT MAX(fetched_at) FROM external_data GROUP BY series_id`
+- Monitor for gaps: If latest fetched_at > 2 days old, cron failing
+
+**Application Monitoring:**
+- Next.js build logs (errors during Railway build)
+- Supabase Dashboard → Database → Logs (query errors)
+- Browser DevTools → Network (API response times)
+- Browser DevTools → Console (client-side errors)
+
+**Recommended Alerts:**
+- Railway deployment fails (notify via email/Slack)
+- Cron job fails 2 consecutive times (external data stale)
+- Dashboard page load time > 3 seconds (performance regression)
+
+## Anti-Patterns to Avoid
+
+### Anti-Pattern 1: Deploying Without Standalone Output
+
+**What people do:** Deploy Next.js to Railway without `output: "standalone"` configuration.
 
 **Why it's wrong:**
-- Exposes business rules to client (reverse engineering risk)
-- Larger JavaScript bundle slows down initial load
-- Validation can be bypassed by malicious users
-- Calculations may differ between client and server
+- Larger deployment size (includes unnecessary dev dependencies)
+- Slower cold starts (more files to load)
+- Higher memory usage (full node_modules in production)
+- Railway may timeout during build
 
-**Do this instead:** Keep business logic in Server Actions and server-side modules. Use `server-only` package to enforce:
-
+**Do this instead:** Always use `output: "standalone"` for self-hosted deployments:
 ```typescript
-// lib/etl/validator.ts
-import 'server-only' // Build error if imported in client component
-
-export function validateTrialBalance(data: unknown) {
-  // Validation logic stays on server
+// next.config.ts
+const nextConfig: NextConfig = {
+  output: "standalone",  // Required for Railway
 }
 ```
 
-### Anti-Pattern 2: Direct Database Access from Client Components
+### Anti-Pattern 2: Hardcoding Environment Variables
 
-**What people do:** Use Supabase client in Client Components with `createBrowserClient()` for convenience.
-
-**Why it's wrong:**
-- Requires exposing Row Level Security policies (more attack surface)
-- Leaks database schema to client
-- Can't use database functions with secrets (API keys)
-- Harder to change data access patterns later
-
-**Do this instead:** Use Server Components for data fetching or Server Actions for mutations:
-
-```typescript
-// ❌ BAD: Client Component with direct DB access
-'use client'
-import { createBrowserClient } from '@/lib/supabase/client'
-
-export function Dashboard() {
-  const [data, setData] = useState(null)
-
-  useEffect(() => {
-    const supabase = createBrowserClient()
-    supabase.from('sales_transactions').select('*').then(setData)
-  }, [])
-
-  return <Chart data={data} />
-}
-
-// ✅ GOOD: Server Component fetches, Client Component renders
-// app/dashboard/page.tsx (Server Component)
-import { createClient } from '@/lib/supabase/server'
-import DashboardChart from '@/components/dashboard-chart'
-
-export default async function Dashboard() {
-  const supabase = createClient()
-  const { data } = await supabase.from('vw_sales_summary').select('*')
-
-  return <DashboardChart data={data} />
-}
-
-// components/dashboard-chart.tsx (Client Component)
-'use client'
-export default function DashboardChart({ data }) {
-  return <Chart data={data} />
-}
-```
-
-### Anti-Pattern 3: Appending Data Without Idempotency
-
-**What people do:** Use `INSERT` for every ETL run, creating duplicate records on retries.
+**What people do:** Hardcode Supabase URLs or API keys in code "just for testing."
 
 **Why it's wrong:**
-- Failures require manual cleanup
-- No way to safely reprocess
-- Corrupts analytics with duplicate data
-- Backfills become dangerous
+- Secrets leaked to git history (security risk)
+- Can't switch environments (dev/staging/prod)
+- Railway deployment breaks (env vars not available)
 
-**Do this instead:** Use batch_id tracking with DELETE-then-INSERT or UPSERT pattern:
-
+**Do this instead:** Always use environment variables:
 ```typescript
-// ❌ BAD: Blind insert
-await supabase.from('sales_transactions').insert(newRecords)
+// ❌ BAD
+const supabase = createClient('https://xxxxx.supabase.co', 'eyJhbGc...')
 
-// ✅ GOOD: Idempotent with batch tracking
-await supabase.from('sales_transactions').delete().eq('batch_id', batchId)
-await supabase.from('sales_transactions').insert(
-  newRecords.map(r => ({ ...r, batch_id: batchId }))
+// ✅ GOOD
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 )
 ```
 
-### Anti-Pattern 4: Massive utils.ts or components/ Folder
+### Anti-Pattern 3: Querying All Historical Data Without Date Range
 
-**What people do:** Create single `utils.ts` with 50+ functions, or dump all components in flat `components/` directory.
-
-**Why it's wrong:**
-- Hard to find code
-- Merge conflicts increase
-- No clear ownership
-- Slower IDE performance
-
-**Do this instead:** Organize by domain/feature with clear hierarchy:
-
-```
-lib/
-├── etl/
-│   ├── parser.ts
-│   └── validator.ts
-├── data/
-│   ├── dashboard-queries.ts
-│   └── upload-queries.ts
-└── utils/
-    ├── date.ts
-    └── format.ts
-
-components/
-├── ui/
-│   ├── button.tsx
-│   └── card.tsx
-├── charts/
-│   ├── sales-chart.tsx
-│   └── metric-card.tsx
-└── layout/
-    ├── sidebar.tsx
-    └── header.tsx
-```
-
-### Anti-Pattern 5: Not Using Control Tables for ETL
-
-**What people do:** Upload files and load directly to destination tables without tracking upload metadata.
+**What people do:** Query external_data table without date filters "to show all available data."
 
 **Why it's wrong:**
-- No audit trail (who uploaded what when?)
-- Can't trace data lineage
-- Can't roll back bad uploads
-- Can't diagnose production issues
+- Transfers unnecessary data (years of daily data)
+- Slows page load (large JSON payload)
+- Chart becomes unreadable (thousands of data points)
+- Wastes Supabase bandwidth quota
 
-**Do this instead:** Always create batch records and track file metadata:
-
+**Do this instead:** Always specify date range based on use case:
 ```typescript
-// Create batch first
-const { data: batch } = await supabase.from('upload_batches').insert({
-  uploaded_by: userId,
-  upload_date: new Date().toISOString(),
-  status: 'processing'
-}).select().single()
+// ❌ BAD: No date filter
+const { data } = await supabase.from('external_data').select('*')
 
-// Register file
-await supabase.from('uploaded_files').insert({
-  batch_id: batch.id,
-  file_name: file.name,
-  file_size: file.size
-})
-
-// Load data with batch reference
-await supabase.from('sales_transactions').insert(
-  records.map(r => ({ ...r, batch_id: batch.id }))
-)
-
-// Update batch status
-await supabase.from('upload_batches')
-  .update({ status: 'completed' })
-  .eq('id', batch.id)
+// ✅ GOOD: Date range filter
+const { data } = await supabase
+  .from('external_data')
+  .select('date, value')
+  .eq('series_id', 'BANXICO_FIX_USDMXN')
+  .gte('date', startDate)  // e.g., '2025-01-01'
+  .lte('date', endDate)    // e.g., '2025-12-31'
 ```
 
-## Integration Points
+### Anti-Pattern 4: Single Y-Axis for Different Scale Series
 
-### External Services
+**What people do:** Plot FIX (18-22 MXN) and Brent (60-90 USD) on same Y-axis scale.
 
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| **Banxico SIE API** | Server-side fetch with Next.js cache, stale-while-revalidate strategy | Rate limit: unknown, use generous cache (24hr). Store API token in env var. Error handling: fallback to last known rate in database. |
-| **Supabase Storage** | SDK upload from Server Actions, signed URLs if needed for client-side progress | Bucket structure: one per upload type. Version control: folder per batch_id. Retention: configurable, default 90 days. |
-| **Supabase Database** | Server-side client for queries/mutations, RLS for row-level security | Connection pooling automatic. Migrations via Supabase CLI. Local dev with `supabase start`. |
-| **Supabase Auth** | Next.js middleware for session management, Server Actions check auth | Single user initially, RLS policies ready for multi-user. Email/password auth. |
+**Why it's wrong:**
+- One series appears flat (small variation relative to other series)
+- Visual comparison meaningless (different units)
+- Users misinterpret correlation
 
-### Internal Boundaries
+**Do this instead:** Use dual Y-axis for different scale series:
+```typescript
+<LineChart>
+  <YAxis yAxisId="left" label="FIX (MXN)" />
+  <YAxis yAxisId="right" orientation="right" label="Commodities (USD)" />
+  <Line yAxisId="left" dataKey="FIX USD/MXN" />
+  <Line yAxisId="right" dataKey="Brent (USD/bbl)" />
+</LineChart>
+```
 
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| **Next.js App ↔ Supabase** | Supabase SDK (server client for Server Components/Actions, browser client for Client Components) | Server client preferred for security. Browser client only for real-time subscriptions if needed. |
-| **ETL Pipeline ↔ Database** | Transactional SQL via Supabase client | Wrap multi-step loads in database transactions. Use prepared statements for performance. |
-| **Dashboard Pages ↔ Data Marts** | Server Components query views directly | No additional API layer needed. Views provide stable interface—schema changes handled in migrations. |
-| **Upload UI ↔ Storage** | Client uploads via FormData to Server Action → Server Action uploads to Storage | Server-side upload protects storage credentials. Client-side upload alternative: use signed URLs from Server Action. |
-| **Chart Components ↔ Server Data** | Props passed from Server Components to Client Components | Data must be serializable (no functions, Date objects → ISO strings). Keep payloads small (<100KB ideally). |
+### Anti-Pattern 5: Not Testing Print Layout
 
-## Build Order Implications
+**What people do:** Add charts to /report page without testing print preview.
 
-Based on dependency analysis, recommended build order:
+**Why it's wrong:**
+- Charts may be cut off across pages
+- Colors invisible when printed in grayscale
+- Font sizes too small when printed
+- Layout breaks in print media query
 
-### Phase 1: Foundation
-- **Why first:** Database schema must exist before any data operations
-- **Components:** Supabase project setup, control tables, dimension tables
-- **Validation:** Can run migrations locally, query tables via Supabase Studio
+**Do this instead:** Always test print layout:
+```css
+/* Add print-specific styles */
+@media print {
+  .chart-container {
+    page-break-inside: avoid;  /* Keep chart on one page */
+    height: 250px;             /* Smaller for print */
+  }
 
-### Phase 2: ETL Core
-- **Why next:** Must load data before dashboards can display it
-- **Components:** Excel parser, validation schemas, loading logic, control table integration
-- **Dependencies:** Requires Phase 1 database tables
-- **Validation:** Can upload test Excel and verify data in tables
-
-### Phase 3: Upload UI
-- **Why after ETL:** ETL logic should be testable independently before adding UI
-- **Components:** File upload component, Server Actions for orchestration, progress/error display
-- **Dependencies:** Requires Phase 2 ETL pipeline
-- **Validation:** End-to-end upload flow works
-
-### Phase 4: Data Marts
-- **Why after granular data loads:** Views/marts aggregate granular tables
-- **Components:** SQL views for dashboard queries, materialized views if needed
-- **Dependencies:** Requires Phase 2 granular tables with data
-- **Validation:** Views return expected aggregations
-
-### Phase 5: Dashboard Pages
-- **Why last:** Requires data marts to query
-- **Components:** Dashboard pages, chart components, KPI cards
-- **Dependencies:** Requires Phase 4 data marts
-- **Validation:** Dashboards render with real data
-
-### Phase 6: External Integrations (Parallel)
-- **Why parallel:** Banxico API integration can be built independently
-- **Components:** Banxico API client, caching logic, fallback handling
-- **Dependencies:** None (can mock API during development)
-- **Validation:** Real FX rates appear in dashboards
+  .chart-line {
+    stroke-width: 2px;         /* Thicker lines for print */
+  }
+}
+```
 
 ## Sources
 
 ### High Confidence (Official Documentation)
-- [Next.js App Router Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components) - Official Next.js 16 documentation
-- [Next.js Project Structure Guide](https://nextjs.org/docs/app/getting-started/project-structure) - Official structure recommendations
-- [Supabase Architecture Documentation](https://supabase.com/docs/guides/getting-started/architecture) - Official architecture guide
 
-### Medium Confidence (Industry Best Practices)
-- [Next.js Dashboard Template 2026: Financial & Banking Edition](https://www.aniq-ui.com/en/templates/next-js-dashboard-template) - Financial dashboard patterns
-- [How to Structure a Full-Stack Next.js 15 Project in 2026](https://www.groovyweb.co/blog/nextjs-project-structure-full-stack) - Full-stack architecture
-- [ETL Architecture and Design Patterns](https://www.matillion.com/blog/etl-architecture-design-patterns-modern-data-pipelines) - ETL best practices
-- [Data Validation in ETL - 2026 Guide](https://www.integrate.io/blog/data-validation-etl/) - Validation strategies
-- [Understanding Idempotency in Data Pipelines](https://airbyte.com/data-engineering-resources/idempotency-in-data-pipelines) - Idempotent design
-- [Data Mart Architecture Guide](https://www.owox.com/glossary/data-mart-architecture) - Data mart patterns
-- [Spring Batch Architecture Reference](https://docs.spring.io/spring-batch/reference/spring-batch-architecture.html) - Control table patterns
-- [Building an open warehouse architecture: Supabase + Amazon S3](https://aws.amazon.com/blogs/storage/building-an-open-warehouse-architecture-supabases-integration-with-amazon-s3-tables/) - Supabase data warehouse
+**Railway Deployment:**
+- [Deploy a Next.js App | Railway Guides](https://docs.railway.com/guides/nextjs) — Official Next.js deployment guide
+- [Cron Jobs | Railway Docs](https://docs.railway.com/reference/cron-jobs) — Official cron job reference
+- [Next.js Standalone Output](https://nextjs.org/docs/app/api-reference/next-config-js/output) — Official Next.js standalone mode docs
+
+**Recharts Multi-Series:**
+- [Line Chart Has Multi Series | Recharts Examples](https://recharts.github.io/en-US/examples/LineChartHasMultiSeries/) — Official multi-series example
+- [Recharts API Reference - LineChart](https://recharts.org/en-US/api/LineChart) — Official LineChart API
+
+**Supabase Integration:**
+- [Supabase Client Libraries](https://supabase.com/docs/reference/javascript/introduction) — Official Supabase JS client docs
+
+### Medium Confidence (Community Best Practices)
+
+**Railway Configuration:**
+- [Deploy Next.js + Supabase on Railway](https://railway.com/deploy/complete-supabase-nextjs-frontend) — Railway + Supabase template
+- [How to set up cron job in railway app](https://www.lamadly.com/articles/how-to-set-up-cron-job-in-railway-app) — Community cron setup guide
+
+**Chart Patterns:**
+- [Data Visualisation in React — Part I: Recharts](https://medium.com/swlh/data-visualisation-in-react-part-i-an-introduction-to-recharts-33249e504f50) — Recharts patterns and best practices
 
 ---
-*Architecture research for: Immermex Financial Dashboard*
-*Researched: 2026-03-15*
+
+**Confidence Assessment:**
+- Railway deployment: HIGH (official docs comprehensive, Railway platform stable)
+- Cron job setup: HIGH (official Railway docs, existing implementation to reference)
+- Macro trend visualization: HIGH (reuses existing TrendSection pattern, straightforward Recharts integration)
+- Dual Y-axis approach: MEDIUM (standard Recharts feature, but scaling requires testing with real data)
+
+**Open Questions:**
+- Optimal date range for dashboard macro trends (12 months? YTD? configurable?)
+- Print layout for /report page (landscape orientation? page breaks?)
+- Cron schedule timezone conversion (UTC → Mexico City, DST handling?)
+
+---
+
+*Architecture integration research for: Immermex v1.1 Production & Macro Trends*
+*Researched: 2026-03-22*

@@ -1,290 +1,331 @@
-# Technology Stack Research
+# Technology Stack: v1.1 Production & Macro Trends
 
-**Project:** Immermex Financial Dashboard
-**Domain:** Financial dashboard with Excel upload pipeline
-**Researched:** 2026-03-15
+**Project:** Immermex Financial Dashboard v1.1
+**Researched:** 2026-03-22
 **Confidence:** HIGH
 
-## Recommended Stack
+## Context
 
-### Core Framework
+This research focuses ONLY on stack additions/changes needed for:
+1. **Railway deployment** of existing Next.js 15 + Supabase app
+2. **Macroeconomic trend charts** using existing Recharts infrastructure and external_data table
 
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Next.js | 15.x | Full-stack React framework | Server-first rendering, built-in API routes via Server Actions, automatic code splitting, optimal for dashboards with SSR needs. App Router (stable) provides layouts, streaming, and edge-ready patterns. |
-| React | 19.x | UI library | Required by Next.js 15. Concurrent features enable streaming and suspense for async data loading. |
-| TypeScript | 5.x | Type safety | Standard for Next.js in 2026. Improves maintainability, refactoring confidence, and catches errors at compile time. Critical for financial applications with complex data transformations. |
-
-**Confidence:** HIGH — Official Next.js docs, current as of March 2026.
-
-### Database & Backend
-
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Supabase | Client 2.99.x | Backend-as-a-Service | PostgreSQL database, file storage, built-in auth. JS client provides real-time subscriptions, RPC functions, and storage APIs. Eliminates need for separate file server and database setup. |
-| PostgreSQL | (via Supabase) | Relational database | Strong for financial data (ACID compliance), supports complex queries for aggregations, handles 26k+ row datasets efficiently with proper indexing. |
-
-**Confidence:** HIGH — Supabase client 2.99.1 published March 2026 (verified via npm registry).
-
-### Hosting & Infrastructure
-
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Railway | Latest | Deployment platform | Auto-detects Next.js, handles environment variables, provisions PostgreSQL (if needed), simple Git-based deployments. Supports both static and dynamic routes without additional configuration. |
-
-**Confidence:** HIGH — Railway Next.js deployment docs, current as of 2026.
-
-### Data Visualization
-
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| Recharts | 3.8.x | React charting library | Built on D3.js, declarative API, responsive containers, supports all common financial chart types (bar, line, area, pie). Requires `"use client"` directive (client-side only). Published March 2026. |
-
-**Confidence:** HIGH — npm registry, version 3.8.0 published 5 days ago.
-
-## Supporting Libraries
-
-### Excel & CSV Parsing
-
-| Library | Version | Purpose | When to Use | Confidence |
-|---------|---------|---------|-------------|------------|
-| xlsx (SheetJS) | 0.19.x (from CDN) | Parse Excel files (.xlsx) | Standard Excel uploads. Use `dense: true` option for files >10MB. V8 limit: ~50M numeric cells (~512MB strings). **Note:** npm version (0.18.5) is outdated; use CDN version from https://cdn.sheetjs.com | HIGH |
-| papaparse | 5.x | Parse CSV files | Chart of accounts seed file. Fast, RFC 4180 compliant, supports streaming for large files. | MEDIUM |
-
-**Important:** SheetJS stopped publishing to npm after 0.18.5. For versions 0.18.6+, install from SheetJS CDN:
-```bash
-npm install https://cdn.sheetjs.com/xlsx-0.19.3/xlsx-0.19.3.tgz
-```
-
-For 26k+ row Excel files, use:
-```typescript
-const workbook = XLSX.readFile(file, { dense: true });
-```
-
-**Alternative consideration:** ExcelJS for streaming reads if memory issues arise, but SheetJS with dense mode is standard.
-
-### Form Handling & Validation
-
-| Library | Version | Purpose | When to Use | Confidence |
-|---------|---------|---------|-------------|------------|
-| react-hook-form | 7.x (8.x beta) | Form state management | Budget upload form, scenario selector. Minimal re-renders, uncontrolled components, works with Server Actions. | HIGH |
-| zod | 4.x | Schema validation | Client + server validation. Type-safe schemas, runtime validation, integrates with react-hook-form via @hookform/resolvers. | HIGH |
-| @hookform/resolvers | 5.x | Bridge RHF + Zod | Required for react-hook-form + zod integration. | HIGH |
-
-**Pattern:** Define Zod schema once, infer TypeScript types, validate on both client (react-hook-form) and server (Server Actions).
-
-```typescript
-const budgetSchema = z.object({
-  scenario: z.enum(['Base', 'Optimista', 'Pesimista']),
-  file: z.instanceof(File).refine(f => f.size <= 50_000_000, 'Max 50MB')
-});
-
-type BudgetInput = z.infer<typeof budgetSchema>;
-```
-
-### Date Utilities
-
-| Library | Version | Purpose | When to Use | Confidence |
-|---------|---------|---------|-------------|------------|
-| date-fns | 4.x | Date manipulation | Format FIX exchange rate dates, period grouping (monthly), date comparisons. v4.0 adds first-class timezone support. Tree-shakeable, smaller than moment.js. | HIGH |
-
-**Why date-fns over dayjs:** date-fns v4.0 (March 2026) with timezone support, better tree-shaking (22.2MB unpacked but only imports what you use), comprehensive API for financial reporting (period grouping, range calculations).
-
-### Styling
-
-| Library | Version | Purpose | When to Use | Confidence |
-|---------|---------|---------|-------------|------------|
-| Tailwind CSS | 4.x | Utility-first CSS | Dashboard layout, responsive design. v4 has own bundler (no PostCSS), sub-100ms rebuilds. Standard for Next.js dashboards in 2026. | HIGH |
-| clsx / classnames | Latest | Conditional classes | Combine Tailwind utilities dynamically (e.g., chart color states). | MEDIUM |
-
-**Pattern:** Use Tailwind v4 with Next.js 15 built-in support. No PostCSS config needed.
-
-### API Integration
-
-| Library | Version | Purpose | When to Use | Confidence |
-|---------|---------|---------|-------------|------------|
-| Native fetch | Built-in | HTTP requests | Banxico API calls. Use in Server Components/Actions for automatic caching. Next.js extends fetch with `next: { revalidate }` option. | HIGH |
-
-**Why fetch over axios:** Next.js App Router caching/revalidation is wired to native fetch. Axios opts out of these optimizations. For Server Actions, fetch is standard.
-
-```typescript
-// Server Action or RSC
-const response = await fetch('https://banxico.api.example', {
-  next: { revalidate: 3600 } // ISR: 1 hour
-});
-```
-
-### Development Tools
-
-| Tool | Purpose | When to Use | Confidence |
-|------|---------|-------------|------------|
-| ESLint | Linting | Next.js includes ESLint config. Extend with `eslint-config-next`. | HIGH |
-| Prettier | Code formatting | Consistent formatting. Use with `prettier-plugin-tailwindcss` for class sorting. | HIGH |
-| Vitest | Unit testing | Test utility functions (Excel parsing, data transformations). Faster than Jest (2s cold start vs 12s). Official Next.js support. | HIGH |
-| React Testing Library | Component testing | Test client components. Works with Vitest. **Note:** Async Server Components not yet testable; use E2E for those. | MEDIUM |
-| Playwright | E2E testing | Test upload flow, dashboard interactions. Recommended for Server Component testing. | MEDIUM |
-
-**Testing recommendation:** Vitest over Jest for new projects in 2026. Vitest: 2s cold start, 80ms hot reload. Jest: 12s cold start, 4s hot reload.
-
-## Installation
-
-```bash
-# Core framework
-npm install next@latest react@latest react-dom@latest
-
-# Supabase client
-npm install @supabase/supabase-js
-
-# Charts
-npm install recharts
-
-# Excel/CSV parsing
-npm install https://cdn.sheetjs.com/xlsx-0.19.3/xlsx-0.19.3.tgz
-npm install papaparse
-
-# Form handling
-npm install react-hook-form zod @hookform/resolvers
-
-# Date utilities
-npm install date-fns
-
-# Styling
-npm install tailwindcss postcss autoprefixer
-npm install clsx
-
-# Dev dependencies
-npm install -D typescript @types/node @types/react @types/react-dom
-npm install -D eslint eslint-config-next
-npm install -D prettier prettier-plugin-tailwindcss
-npm install -D vitest @vitejs/plugin-react jsdom
-npm install -D @testing-library/react @testing-library/jest-dom
-npm install -D @playwright/test
-npm install -D @types/papaparse
-```
-
-## Alternatives Considered
-
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| Excel parsing | xlsx (SheetJS) | ExcelJS | SheetJS has better docs, wider adoption, faster for read-only use. ExcelJS better for streaming writes (not needed here). |
-| Charts | Recharts | Chart.js / Victory / Nivo | Recharts has best React integration, declarative API. Chart.js requires wrapper. Nivo heavier bundle. Victory less maintained. |
-| Form validation | Zod | Yup / Joi | Zod is TypeScript-first (inference), smaller bundle, better DX in 2026. Yup older, Joi Node.js focused. |
-| Date library | date-fns | dayjs / moment.js | date-fns v4 has timezone support, tree-shakeable. dayjs smaller (670kb) but less comprehensive. moment.js deprecated. |
-| CSS framework | Tailwind CSS | CSS Modules / styled-components | Tailwind standard for dashboards, no runtime cost. CSS-in-JS (styled-components) runtime overhead. CSS Modules verbose for rapid prototyping. |
-| Hosting | Railway | Vercel / Netlify | Railway easier for Supabase integration, handles env vars well. Vercel excellent but not required for this stack. Netlify weaker for dynamic routes. |
-| Testing | Vitest | Jest | Vitest faster (80ms hot reload vs 4s), better Vite integration, modern API. Jest still viable but slower. |
-
-## What NOT to Use
-
-| Avoid | Why | Use Instead |
-|-------|-----|-------------|
-| xlsx npm version (0.18.5) | Outdated (4 years old). SheetJS stopped publishing to npm. | Install from SheetJS CDN: `https://cdn.sheetjs.com/xlsx-0.19.3/xlsx-0.19.3.tgz` |
-| Axios in Server Components | Opts out of Next.js fetch caching/revalidation. | Native fetch with `next: { revalidate }` |
-| moment.js | Deprecated, large bundle size, mutable API. | date-fns v4 or dayjs |
-| Next.js Pages Router | Older architecture. App Router is stable and standard in 2026. | Next.js App Router |
-| getServerSideProps / getStaticProps | Pages Router APIs. Replaced in App Router. | Server Components, `fetch` with revalidate, or route segment config |
-| CSS-in-JS (emotion/styled-components) | Runtime cost, SSR complexity, slower than static CSS. | Tailwind CSS v4 |
-| Client-side file processing for large files | 26k+ rows will block UI thread. | Process in Server Action or API route with streaming |
-| Jest for new projects | Slower than Vitest (12s vs 2s cold start). | Vitest |
-
-## Stack Patterns by Use Case
-
-### Idempotent Excel Upload with Versioning
-
-**Pattern:**
-1. Client: react-hook-form + zod validation (file type, size)
-2. Client: Upload to Supabase Storage via signed URL (avoid Server Action 1MB body limit)
-3. Server Action: Triggered after upload, parse with SheetJS `dense: true`
-4. Server Action: Upsert to Supabase with version number, timestamp
-5. Server Action: Revalidate dashboard page cache
-
-**Why:** Keeps file data out of Server Action body, processes parsing server-side to avoid blocking UI.
-
-### Banxico API Integration
-
-**Pattern:**
-1. Server Component: Fetch FIX rates with `fetch(url, { next: { revalidate: 86400 } })` (24hr cache)
-2. Display in dashboard without client state
-3. Manual refresh button triggers Server Action to revalidate
-
-**Why:** ISR caches external API calls, reduces Banxico API load, faster page loads.
-
-### Chart Rendering with Large Datasets
-
-**Pattern:**
-1. Server Component: Fetch data from Supabase, aggregate/filter server-side
-2. Pass aggregated data (not raw 26k rows) to client component
-3. Client Component: `"use client"` + Recharts with ResponsiveContainer
-
-**Why:** Recharts requires DOM (client-only), but data prep happens server-side to reduce client bundle.
-
-## Version Compatibility
-
-| Package | Compatible With | Notes |
-|---------|-----------------|-------|
-| Next.js 15.x | React 19.x | Required. Next.js 15 needs React 19. |
-| Recharts 3.x | React 18+ | Works with React 19. Requires `"use client"`. |
-| react-hook-form 7.x | React 18+ | v8 in beta (as of Jan 2026), stick with v7 for stability. |
-| Supabase client 2.x | Next.js 15 | Create client with `createClientComponentClient` for client components, `createServerComponentClient` for server. |
-| Tailwind CSS 4.x | Next.js 15 | Built-in support, no PostCSS config needed. |
-| Vitest | Next.js 15 | Official support added. Use `@vitejs/plugin-react`. |
-| xlsx (SheetJS) 0.19.x | Node.js 18+ | CDN version, not npm. Works in Next.js API routes and Server Actions. |
-
-## Railway Deployment Considerations
-
-### Environment Variables
-
-Railway auto-detects `.env` files from GitHub. For `NEXT_PUBLIC_*` variables:
-- **Important:** `NEXT_PUBLIC_` vars are inlined at **BUILD TIME**, not runtime
-- Ensure they're available in Railway's build step
-
-### Build Configuration
-
-Railway auto-runs `npm run build && npm start`. No custom config needed for standard Next.js.
-
-### File Upload Size Limits
-
-- Next.js Server Action body limit: **1MB default**
-- Workaround: Use Supabase Storage signed upload URLs (recommended for files >5MB)
-- Supabase Storage limit: **50MB** (use TUS Resumable Upload for >6MB)
-
-**Pattern for large files:**
-```typescript
-// Client: Get signed upload URL from Server Action
-const { signedUrl } = await getUploadUrl();
-// Client: Upload directly to Supabase Storage
-await fetch(signedUrl, { method: 'PUT', body: file });
-// Client: Trigger Server Action to process uploaded file
-await processUploadedFile(fileId);
-```
-
-## Sources
-
-### High Confidence (Official Docs, npm Registry, Context7)
-- [Next.js 15 App Router Documentation](https://nextjs.org/docs/app) — App Router patterns, Server Actions, routing
-- [Supabase JavaScript Client npm](https://www.npmjs.com/package/@supabase/supabase-js) — Version 2.99.x verified
-- [Recharts npm](https://www.npmjs.com/package/recharts) — Version 3.8.0 verified March 2026
-- [date-fns v4.0 Release](https://blog.date-fns.org/v40-with-time-zone-support/) — Timezone support announcement
-- [SheetJS CDN Migration](https://cdn.sheetjs.com/xlsx/) — npm deprecation, CDN versions
-- [Railway Next.js Deployment](https://railway.com/deploy/nextjs) — Official Railway docs
-- [Next.js TypeScript Configuration](https://nextjs.org/docs/app/api-reference/config/typescript) — Official TypeScript guide
-- [Tailwind CSS v4 Migration](https://www.digitalapplied.com/blog/tailwind-css-v4-2026-migration-best-practices) — v4 features, performance
-
-### Medium Confidence (WebSearch + Official Source Verification)
-- [Next.js File Upload Best Practices 2026](https://www.pronextjs.dev/next-js-file-uploads-server-side-solutions) — Server Action patterns, signed URLs
-- [Supabase Storage Guide](https://supalaunch.com/blog/file-upload-nextjs-supabase) — Large file handling, TUS uploads
-- [React Hook Form + Zod Guide 2026](https://dev.to/marufrahmanlive/react-hook-form-with-zod-complete-guide-for-2026-1em1) — Integration patterns
-- [Next.js App Router Patterns 2026](https://dev.to/teguh_coding/nextjs-app-router-the-patterns-that-actually-matter-in-2026-146) — Server Components, caching strategies
-- [Vitest vs Jest 2026](https://howtotestfrontend.com/resources/vitest-vs-jest-which-to-pick) — Performance comparison
-- [Recharts Next.js Integration](https://app-generator.dev/docs/technologies/nextjs/integrate-recharts.html) — Client-side requirements
-- [papaparse Documentation](https://www.papaparse.com/) — CSV parsing features
-
-### Low Confidence (WebSearch Only — Verify Before Use)
-- None flagged. All recommendations cross-referenced with official sources.
+**DO NOT RE-RESEARCH:** Next.js 15.1.6, Recharts 3.8.0, Supabase (@supabase/supabase-js 2.99.1, @supabase/ssr 0.9.0), date-fns 4.1.0 already validated and in use (see existing package.json).
 
 ---
 
-**Stack research for:** Immermex Financial Dashboard
-**Researched:** 2026-03-15
-**Researcher:** GSD Project Researcher
-**Next step:** Feed into roadmap creation (Phase structure, technology decisions)
+## Stack Additions for v1.1
+
+### Railway Deployment Configuration
+
+| Addition | Version | Purpose | Why |
+|----------|---------|---------|-----|
+| `next.config.ts` update | N/A | Enable standalone output mode | Required for Railway self-hosted deployment; produces minimal production-ready build (76MB vs 1.3GB with standard output) |
+| Health check endpoint | N/A | `/api/health` route | Railway polls health endpoint during deployment; activates new deployment only after receiving HTTP 200 (default 300s timeout) |
+| `.env.production` | N/A | Production environment variables | Railway-specific env vars (NEXT_PUBLIC_SUPABASE_URL, etc.) loaded during production build |
+| Railway config variables | N/A | Platform environment variables | Railway provides RAILWAY_PUBLIC_DOMAIN, PORT; configure via Railway dashboard for zero-config deployment |
+
+**NO new dependencies required** — Next.js 15.1.6 already supports standalone output natively.
+
+### Macro Trend Visualization
+
+| Addition | Version | Purpose | Why |
+|----------|---------|---------|-----|
+| **NONE** | — | Historical time series charts | Recharts 3.8.0 already installed with full time series support; date-fns 4.1.0 already handles date formatting via tickFormatter |
+
+**NO new dependencies required** — existing stack (Recharts + date-fns + Supabase client) fully supports the feature.
+
+---
+
+## Configuration Changes Required
+
+### 1. Next.js Standalone Output
+
+**File:** `next.config.ts`
+
+```typescript
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  output: "standalone", // ADD THIS LINE
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '10mb'
+    }
+  }
+};
+
+export default nextConfig;
+```
+
+**Why:** Railway requires standalone mode for self-hosted deployments. This produces a minimal production build with only required runtime files, reducing image size by ~95% and deployment time by 5x.
+
+**Source:** [Next.js Deployment Docs](https://nextjs.org/docs/app/getting-started/deploying), [Railway Next.js Guide](https://docs.railway.com/guides/nextjs)
+
+### 2. Health Check Endpoint
+
+**File:** `src/app/api/health/route.ts` (NEW)
+
+```typescript
+import { NextResponse } from 'next/server'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET() {
+  return NextResponse.json(
+    { status: 'healthy', timestamp: new Date().toISOString() },
+    { status: 200 }
+  )
+}
+```
+
+**Why:** Railway polls this endpoint before activating new deployments. Without a 200 response within 300s (configurable), deployment is marked as failed. Ensures zero-downtime deploys.
+
+**Railway configuration:**
+- Service Settings → Healthchecks → Path: `/api/health`
+- Timeout: 300s (default, can increase via `RAILWAY_HEALTHCHECK_TIMEOUT_SEC`)
+
+**Source:** [Railway Healthchecks Docs](https://docs.railway.com/reference/healthchecks)
+
+### 3. Environment Variables
+
+**Railway Dashboard Configuration:**
+
+Required variables (set in Railway service settings):
+```
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
+**Railway auto-provides:**
+```
+PORT=<dynamic>                    # Railway injects this; Next.js must listen on it
+RAILWAY_PUBLIC_DOMAIN=<generated> # Use for CORS/redirect configuration
+RAILWAY_ENVIRONMENT_NAME=<env>    # production/staging
+```
+
+**File:** `.env.local` (development only, NOT committed)
+```
+NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-local-anon-key
+```
+
+**CRITICAL:** `NEXT_PUBLIC_` variables require rebuild to change; Railway rebuilds automatically when you update them in the dashboard.
+
+**Source:** [Railway Variables Reference](https://docs.railway.com/reference/variables), [Next.js Environment Variables Guide](https://nextjs.org/docs/pages/guides/environment-variables)
+
+### 4. Build Configuration
+
+**File:** `package.json` (update start script)
+
+```json
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "node .next/standalone/server.js"
+  }
+}
+```
+
+**Why:** Standalone output places production server at `.next/standalone/server.js`. Railway's Railpack (successor to Nixpacks, launched March 2026) auto-detects this and executes the start script.
+
+**Source:** [Railway Next.js Guide](https://docs.railway.com/guides/nextjs), [Railpack vs Nixpacks 2026](https://www.bitdoze.com/nixpacks-vs-railpack/)
+
+---
+
+## Integration Points with Existing Stack
+
+### Macro Trend Charts with Recharts
+
+**NO stack changes required.** Use existing infrastructure:
+
+#### Data Fetching
+```typescript
+// Already exists: src/lib/supabase/server
+const { data } = await supabase
+  .from('external_data')
+  .select('date, value')
+  .eq('series_id', 'BANXICO_FIX_USDMXN')
+  .order('date', { ascending: true })
+```
+
+#### Chart Implementation
+```typescript
+import { LineChart, Line, XAxis, YAxis, Tooltip, Legend } from 'recharts'
+import { format } from 'date-fns'
+
+// Transform data
+const chartData = data.map(d => ({
+  date: new Date(d.date).getTime(), // Convert to timestamp for numeric axis
+  value: Number(d.value)
+}))
+
+// Render
+<LineChart data={chartData}>
+  <XAxis
+    dataKey="date"
+    type="number"
+    domain={['dataMin', 'dataMax']}
+    tickFormatter={(ts) => format(new Date(ts), 'MMM yyyy')}
+  />
+  <YAxis />
+  <Tooltip
+    labelFormatter={(ts) => format(new Date(ts), 'PP')}
+  />
+  <Line type="monotone" dataKey="value" stroke="#8884d8" />
+</LineChart>
+```
+
+**Why this pattern:**
+- **XAxis type="number"** with timestamp values enables proper time series scaling
+- **date-fns tickFormatter** handles display formatting (already installed 4.1.0)
+- **domain={['dataMin', 'dataMax']}** auto-fits axis to data range
+- Recharts 3.8.0 (current version, released March 6, 2026) supports this pattern natively
+
+**Source:** [Recharts Time Series Issue #956](https://github.com/recharts/recharts/issues/956), [PostHog Recharts Tutorial](https://posthog.com/tutorials/recharts)
+
+---
+
+## What NOT to Add
+
+### Avoid These Additions
+
+| Library | Why NOT | What to Use Instead |
+|---------|---------|---------------------|
+| Docker/Dockerfile | Railway's Railpack auto-builds with zero config; custom Docker adds complexity without benefit for this app | Use Railpack zero-config deployment |
+| chartjs-adapter-date-fns | This is for Chart.js, NOT Recharts | Use date-fns tickFormatter directly in Recharts |
+| express/custom server | Next.js standalone server handles all API routes; custom server disables optimizations | Use Next.js API routes (already exist: /api/external-data) |
+| PM2/process manager | Railway manages process lifecycle; PM2 conflicts with Railway's health checks | Use Railway's built-in process management |
+| dotenv package | Next.js 15 loads .env files natively; dotenv adds redundant parsing | Use Next.js built-in env variable loading |
+| @railway/cli for deployment | GitHub integration is simpler and auto-deploys on push | Use Railway GitHub integration (set in dashboard) |
+
+---
+
+## Deployment Workflow
+
+### Railway Setup (One-Time)
+
+1. **Create Railway project:** Connect GitHub repo (immermex)
+2. **Add service:** Select Next.js template or "Deploy from GitHub"
+3. **Configure environment variables:** Add Supabase keys in Railway dashboard
+4. **Set health check:** Service Settings → Healthchecks → Path: `/api/health`
+5. **Generate domain:** Networking → Generate Domain (auto-creates `*.up.railway.app` URL)
+
+### Continuous Deployment
+
+**After initial setup:** Railway auto-deploys on every push to `main` branch.
+
+**Deployment flow:**
+1. Push to GitHub → Railway detects change
+2. Railpack builds with `npm run build` (Next.js standalone mode)
+3. Railway starts service with `npm run start`
+4. Railway polls `/api/health` until 200 response
+5. Railway routes traffic to new deployment
+6. Old deployment gracefully shuts down
+
+**Zero configuration required** — Railpack auto-detects Next.js 15 and configures build.
+
+**Source:** [Railway Quick Start](https://docs.railway.com/quick-start), [Railway Build Configuration](https://docs.railway.com/builds/build-configuration)
+
+---
+
+## Verification Checklist
+
+Before deployment:
+
+- [ ] `next.config.ts` includes `output: "standalone"`
+- [ ] `package.json` start script: `node .next/standalone/server.js`
+- [ ] Health endpoint `/api/health` created and returns 200
+- [ ] Supabase env vars configured in Railway dashboard
+- [ ] GitHub repo connected to Railway project
+- [ ] Railway domain generated (Networking → Generate Domain)
+- [ ] Local build succeeds: `npm run build && npm run start`
+- [ ] Health check responds locally: `curl http://localhost:3000/api/health`
+
+---
+
+## Performance Considerations
+
+### Build Optimization
+
+**Railway Railpack** (launched March 2026, replaces Nixpacks):
+- **Smaller images:** ~76MB with standalone vs 1.3GB without
+- **Faster builds:** 5x faster publishing with optimized layer caching
+- **Go-based:** Uses BuildKit instead of Nix for better performance
+
+**Next.js Standalone:**
+- Removes unused node_modules (only includes required dependencies)
+- Optimizes production bundle (tree-shaking, minification)
+- Faster cold starts (smaller image → faster container spin-up)
+
+### Chart Rendering
+
+**Recharts 3.8.0** (released March 6, 2026):
+- TypeScript generics support for data validation (compile-time type checking)
+- Coordinate system hooks for optimized mouse interactions
+- Performance improvements for large datasets (1000+ data points)
+
+**Current external_data table:**
+- Daily data since 2020 = ~2000 rows per series
+- All series (FIX, Brent, Gas) = ~6000 total rows
+- Recharts handles this comfortably (tested with PostgREST pagination)
+
+**No optimization needed** for current data volume.
+
+---
+
+## Confidence Assessment
+
+| Component | Confidence | Source |
+|-----------|------------|--------|
+| Railway deployment config | **HIGH** | Official Railway Next.js guide + Next.js deployment docs verified March 2026 |
+| Standalone output mode | **HIGH** | Next.js official documentation, Railway guide, production examples |
+| Health check setup | **HIGH** | Railway healthcheck reference docs |
+| Environment variables | **HIGH** | Railway variables reference + Next.js env guide |
+| Recharts time series | **HIGH** | Recharts 3.8.0 release notes (March 6, 2026), existing project usage validated in phases 5-10 |
+| date-fns integration | **HIGH** | Already used in project (4.1.0), Recharts tickFormatter pattern verified |
+| Railpack build system | **MEDIUM** | Recently launched (March 2026), documentation available but newer than Nixpacks |
+
+**Overall confidence:** HIGH — All components verified with official documentation current as of March 2026.
+
+---
+
+## Sources
+
+### Official Documentation
+- [Next.js Deployment Guide](https://nextjs.org/docs/app/getting-started/deploying)
+- [Railway Next.js Guide](https://docs.railway.com/guides/nextjs)
+- [Railway Healthchecks Reference](https://docs.railway.com/reference/healthchecks)
+- [Railway Variables Reference](https://docs.railway.com/reference/variables)
+- [Next.js Environment Variables](https://nextjs.org/docs/pages/guides/environment-variables)
+
+### Version Information
+- [Recharts 3.8.0 Release](https://github.com/recharts/recharts/releases) (March 6, 2026)
+- [Next.js 15 Releases](https://github.com/vercel/next.js/releases)
+- [Railpack vs Nixpacks 2026](https://www.bitdoze.com/nixpacks-vs-railpack/)
+
+### Implementation Patterns
+- [Recharts Time Series Issue #956](https://github.com/recharts/recharts/issues/956)
+- [PostHog Recharts Tutorial](https://posthog.com/tutorials/recharts)
+- [Railway Next.js Template](https://github.com/nextjs/deploy-railway)
+
+---
+
+## Installation Commands
+
+**NO new packages to install.** All required dependencies already in `package.json`:
+
+```bash
+# Already installed (verified in package.json):
+# - next@15.1.6
+# - recharts@3.8.0
+# - date-fns@4.1.0
+# - @supabase/supabase-js@2.99.1
+# - @supabase/ssr@0.9.0
+
+# Only configuration file changes needed (see above)
+```
+
+**Next steps:** Apply configuration changes → Deploy to Railway.
