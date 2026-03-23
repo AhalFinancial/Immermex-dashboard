@@ -8,6 +8,15 @@ Dashboard financiero mensual para Immermex que replica todas las vistas del info
 
 El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
 
+## Current Milestone: v1.1 Production & Macro Trends
+
+**Goal:** Deploy the app online and add macroeconomic trend visualizations using existing external data infrastructure.
+
+**Target features:**
+- Production deployment to Railway (accessible via URL)
+- Macroeconomic trend charts (Banxico FIX USD/MXN, FRED Brent/Gas historical trends)
+- Macro trends integrated into dashboard and printable /report page
+
 ## Requirements
 
 ### Validated
@@ -82,5 +91,22 @@ El usuario puede subir su plantilla mensual y ver inmediatamente todas las métr
 | Carga idempotente con versionado | Permite re-subir sin duplicar, mantiene historial | — Pending |
 | GETTEL via input auxiliar | No sale de las 4 hojas base, necesita tabla dedicada | — Pending |
 
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd:transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd:complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
-*Last updated: 2026-03-21 after Phase 08 (capital-structure-balance-sheet) completion*
+*Last updated: 2026-03-22 after milestone v1.1 started*
