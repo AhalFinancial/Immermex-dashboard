@@ -126,7 +126,7 @@ export function ComboChart({
             name="Actual"
             fill={CHART_COLORS.actual}
             radius={[4, 4, 0, 0]}
-            label={{ position: 'top', fontSize: 10, fill: '#64748b', formatter: (v: number) => formatBarLabel(v, valueUnit) }}
+            label={{ position: 'top', fontSize: 10, fill: '#64748b', formatter: (v: any) => formatBarLabel(typeof v === 'number' ? v : 0, valueUnit) }}
           />
           <Bar
             dataKey="prior_year"

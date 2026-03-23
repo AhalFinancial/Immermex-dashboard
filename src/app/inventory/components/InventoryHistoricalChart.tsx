@@ -53,9 +53,9 @@ export function InventoryHistoricalChart({ data }: InventoryHistoricalChartProps
               border: '1px solid #e2e8f0',
               borderRadius: '6px',
             }}
-            formatter={(value: unknown, name: string) => [
+            formatter={(value: any, name: any) => [
               `${formatNumber(value as number)} TON`,
-              name
+              String(name)
             ]}
           />
           <Legend wrapperStyle={{ paddingTop: '20px' }} iconType="rect" />

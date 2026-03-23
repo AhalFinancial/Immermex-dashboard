@@ -74,3 +74,15 @@ export interface TopFamilia {
   yoy_delta_ton_pct: number
   yoy_delta_mxn_pct: number
 }
+
+/**
+ * Top product with YTD volume and YoY comparison
+ */
+export interface TopProduct {
+  product_name: string
+  current_ton: number
+  current_mxn: number
+  prior_year_ton: number
+  prior_year_mxn: number
+  yoy_delta_pct: number
+}
