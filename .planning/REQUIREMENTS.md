@@ -130,6 +130,8 @@ Deferred to future release. Tracked but not in current roadmap.
 
 Which phases cover which requirements. Updated during roadmap creation.
 
+### v1.0 Requirements (Phases 1-10)
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | DATA-01 | Phase 2 | Pending |
@@ -169,23 +171,32 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILT-02 | Phase 10 | Complete |
 | FILT-03 | Phase 10 | Complete |
 
-| DEPLOY-01 | — | Pending |
-| DEPLOY-02 | — | Pending |
-| DEPLOY-03 | — | Pending |
-| DEPLOY-04 | — | Pending |
-| MACRO-01 | — | Pending |
-| MACRO-02 | — | Pending |
-| MACRO-03 | — | Pending |
-| MACRO-04 | — | Pending |
-| REPORT-01 | — | Pending |
-| REPORT-02 | — | Pending |
+### v1.1 Requirements (Phases 11-12)
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DEPLOY-01 | Phase 11 | Pending |
+| DEPLOY-02 | Phase 11 | Pending |
+| DEPLOY-03 | Phase 11 | Pending |
+| DEPLOY-04 | Phase 11 | Pending |
+| MACRO-01 | Phase 12 | Pending |
+| MACRO-02 | Phase 12 | Pending |
+| MACRO-03 | Phase 12 | Pending |
+| MACRO-04 | Phase 12 | Pending |
+| REPORT-01 | Phase 12 | Pending |
+| REPORT-02 | Phase 12 | Pending |
 
 **Coverage:**
-- v1 requirements: 36 total (mapped to phases 1-10)
-- v1.1 requirements: 10 total
-- v1.1 mapped to phases: 0
-- v1.1 unmapped: 10
+- v1.0 requirements: 36 total (Phases 1-10)
+  - Mapped: 36/36 (100%)
+  - Complete: 13
+  - Pending: 23
+- v1.1 requirements: 10 total (Phases 11-12)
+  - Mapped: 10/10 (100%)
+  - Complete: 0
+  - Pending: 10
 
 ---
 *Requirements defined: 2026-03-15*
-*Last updated: 2026-03-22 after v1.1 milestone requirements*
+*v1.1 requirements added: 2026-03-22*
+*Last updated: 2026-03-22 after v1.1 roadmap creation*

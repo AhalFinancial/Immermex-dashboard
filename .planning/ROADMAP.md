@@ -4,6 +4,8 @@
 
 This roadmap transforms Immermex's monthly Excel reporting into an automated financial dashboard. The journey begins with building a robust data foundation (Phases 1-2), establishing the semantic layer for financial interpretation (Phases 3-4), then delivering user-facing dashboards incrementally (Phases 5-9), and finally enhancing with advanced visualizations and filtering (Phase 10). Each phase delivers a coherent, testable capability that builds toward replacing the Excel-based reporting workflow with an integrated web dashboard showing KPIs, budget comparisons, and year-over-year trends.
 
+**Milestone v1.1 (Phases 11-12):** Deploy the application to production on Railway and add macroeconomic trend visualization to provide external context for business performance analysis.
+
 ## Phases
 
 **Phase Numbering:**
@@ -11,6 +13,8 @@ This roadmap transforms Immermex's monthly Excel reporting into an automated fin
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
 Decimal phases appear between their surrounding integers in numeric order.
+
+### Milestone v1.0: Core Dashboard
 
 - [ ] **Phase 1: Foundation & Database Schema** - Supabase project setup and core database structure
 - [ ] **Phase 2: Excel ETL Pipeline** - Upload, parse, validate, and load 4-sheet Excel template
@@ -22,6 +26,11 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 8: Capital Structure & Balance Sheet** - Financial position and solvency indicators
 - [ ] **Phase 9: Inventory Management** - Plant and fiscal inventory tracking
 - [x] **Phase 10: Visualization & Filtering** - Advanced charts and cross-dashboard filtering (completed 2026-03-22)
+
+### Milestone v1.1: Production & Macro Trends
+
+- [ ] **Phase 11: Railway Production Deployment** - Deploy to Railway with environment config and health monitoring
+- [ ] **Phase 12: Macro Trend Visualization** - Historical FIX/Brent/Gas charts with dual-axis and print layout
 
 ## Phase Details
 
@@ -201,10 +210,39 @@ Plans:
 - [x] 10-04-PLAN.md -- Sales analysis tool: 3 pre-built chart views (client monthly, family monthly, heatmap) at bottom of Sales page
 - [x] 10-05-PLAN.md -- Report page: /report with 4 sections (Resultados, Flujo, Capital, Inventario), print CSS, visual verification
 
+### Phase 11: Railway Production Deployment
+**Goal**: Application is deployed to production on Railway with HTTPS access and scheduled external data updates
+**Depends on**: Phase 10
+**Requirements**: DEPLOY-01, DEPLOY-02, DEPLOY-03, DEPLOY-04
+**Success Criteria** (what must be TRUE):
+  1. Dashboard builds successfully with Next.js standalone output (minimal production bundle)
+  2. Application deploys to Railway with automatic HTTPS domain generation
+  3. All environment variables (Supabase URL/key, Banxico/FRED API keys) configured server-side in Railway
+  4. Health check endpoint (/api/health) responds successfully for Railway monitoring
+  5. Railway cron service deployed and running on schedule (daily external data fetch)
+  6. User can access dashboard via public Railway URL with full functionality
+  7. External data table (external_data) populated with FIX/Brent/Gas historical data from cron service
+**Plans**: TBD
+
+### Phase 12: Macro Trend Visualization
+**Goal**: User can view macroeconomic trends (FIX USD/MXN, Brent crude, Natural Gas) in dashboard and printable report
+**Depends on**: Phase 11
+**Requirements**: MACRO-01, MACRO-02, MACRO-03, MACRO-04, REPORT-01, REPORT-02
+**Success Criteria** (what must be TRUE):
+  1. User can view historical FIX USD/MXN trend as line chart on dashboard
+  2. User can view historical Brent crude oil trend as line chart on dashboard
+  3. User can view historical Natural Gas trend as line chart on dashboard
+  4. Charts display dual Y-axis when showing FIX (MXN scale) alongside commodity prices (USD scale)
+  5. User can select date range presets (30, 90, 365 days) to filter macro charts
+  6. Macro trends section appears in /report page with current data
+  7. Print layout hides interactive elements (date range selector) and renders charts cleanly
+  8. Charts are responsive and display correctly across device sizes
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -218,3 +256,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 8. Capital Structure & Balance Sheet | 0/3 | Planning complete | - |
 | 9. Inventory Management | 0/2 | Planning complete | - |
 | 10. Visualization & Filtering | 5/5 | Complete    | 2026-03-22 |
+| 11. Railway Production Deployment | 0/0 | Not started | - |
+| 12. Macro Trend Visualization | 0/0 | Not started | - |
