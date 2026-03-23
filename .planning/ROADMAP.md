@@ -222,7 +222,11 @@ Plans:
   5. Railway cron service deployed and running on schedule (daily external data fetch)
   6. User can access dashboard via public Railway URL with full functionality
   7. External data table (external_data) populated with FIX/Brent/Gas historical data from cron service
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 11-01-PLAN.md -- Configure standalone output mode, update start script, create /api/health endpoint
+- [ ] 11-02-PLAN.md -- Apply migration, deploy web + cron services to Railway, configure env vars, verify external data
 
 ### Phase 12: Macro Trend Visualization
 **Goal**: User can view macroeconomic trends (FIX USD/MXN, Brent crude, Natural Gas) in dashboard and printable report
@@ -256,5 +260,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | 8. Capital Structure & Balance Sheet | 0/3 | Planning complete | - |
 | 9. Inventory Management | 0/2 | Planning complete | - |
 | 10. Visualization & Filtering | 5/5 | Complete    | 2026-03-22 |
-| 11. Railway Production Deployment | 0/0 | Not started | - |
+| 11. Railway Production Deployment | 0/2 | Planning complete | - |
 | 12. Macro Trend Visualization | 0/0 | Not started | - |
