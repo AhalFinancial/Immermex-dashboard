@@ -1,7 +1,7 @@
 // Cash Flow, Liquidity, and Break-Even Calculations
 // Pure calculation functions for financial analysis
 
-import { sumAccountRange, type TrialBalanceRow } from '@/lib/kpi/calculations'
+import { sumAccountRange, sumAccountRangeExcluding, sumSpecificAccounts, type TrialBalanceRow } from '@/lib/kpi/calculations'
 import { computeMonthlyPLSeries } from '@/lib/sales/calculations'
 import { ACCOUNT_RANGES } from './account-ranges'
 import type {
@@ -24,66 +24,82 @@ import type {
 export function computeMonthlyCashFlow(
   trialBalances: Array<{ month: number; tb: TrialBalanceRow[] }>
 ): CashFlowData[] {
-  // Get monthly P&L for net income calculation
-  const plSeries = computeMonthlyPLSeries(trialBalances)
+  // P&L accounts are cumulative YTD and reset at year-start.
+  // Compute P&L only from real months (>=1), excluding the month=0 Dec baseline.
+  const realMonthTBs = trialBalances.filter((tb) => tb.month > 0)
+  const plSeries = computeMonthlyPLSeries(realMonthTBs)
+  const plByMonth = new Map(plSeries.map((pl) => [pl.month, pl]))
 
   return trialBalances.map((current, idx) => {
     const tb = current.tb
+    // Balance sheet delta: use sequential prior (including month=0 Dec baseline)
     const priorTb = idx > 0 ? trialBalances[idx - 1].tb : null
-    const pl = plSeries[idx]
+    // P&L: use the year-only series (Jan prior = 0, not Dec prior year)
+    const pl = plByMonth.get(current.month)
 
-    // Working capital adjustments (compare current vs prior month)
-    let deltaAR = 0
-    let deltaInventory = 0
-    let deltaAP = 0
-
-    if (priorTb) {
-      const currentAR = sumAccountRange(tb, ACCOUNT_RANGES.accounts_receivable.start, ACCOUNT_RANGES.accounts_receivable.end)
-      const priorAR = sumAccountRange(priorTb, ACCOUNT_RANGES.accounts_receivable.start, ACCOUNT_RANGES.accounts_receivable.end)
-      deltaAR = currentAR - priorAR
-
-      const currentInv = sumAccountRange(tb, ACCOUNT_RANGES.inventory.start, ACCOUNT_RANGES.inventory.end)
-      const priorInv = sumAccountRange(priorTb, ACCOUNT_RANGES.inventory.start, ACCOUNT_RANGES.inventory.end)
-      deltaInventory = currentInv - priorInv
-
-      const currentAP = sumAccountRange(tb, ACCOUNT_RANGES.accounts_payable.start, ACCOUNT_RANGES.accounts_payable.end)
-      const priorAP = sumAccountRange(priorTb, ACCOUNT_RANGES.accounts_payable.start, ACCOUNT_RANGES.accounts_payable.end)
-      deltaAP = currentAP - priorAP
+    // Helpers
+    const delta = (start: string, end: string) => {
+      if (!priorTb) return 0
+      return sumAccountRange(tb, start, end) - sumAccountRange(priorTb, start, end)
+    }
+    const deltaExcl = (start: string, end: string, excl: string[]) => {
+      if (!priorTb) return 0
+      return sumAccountRangeExcluding(tb, start, end, excl) - sumAccountRangeExcluding(priorTb, start, end, excl)
+    }
+    const deltaAccts = (codes: string[]) => {
+      if (!priorTb) return 0
+      return sumSpecificAccounts(tb, codes) - sumSpecificAccounts(priorTb, codes)
     }
 
-    // Operating cash flow = Net Income - AR increase - Inv increase + AP increase
-    // (Asset increase = cash outflow, Liability increase = cash inflow)
-    const operatingCashFlow = pl.net_income - deltaAR - deltaInventory + deltaAP
+    // For month=0 sentinel (Dec baseline), no P&L available — use zero
+    const netIncome = pl?.net_income ?? 0
 
-    // Investing cash flow = negative of fixed asset delta (capex = outflow)
-    let investingCashFlow = 0
-    if (priorTb) {
-      const currentFA = sumAccountRange(tb, ACCOUNT_RANGES.fixed_assets.start, ACCOUNT_RANGES.fixed_assets.end)
-      const priorFA = sumAccountRange(priorTb, ACCOUNT_RANGES.fixed_assets.start, ACCOUNT_RANGES.fixed_assets.end)
-      investingCashFlow = -(currentFA - priorFA)
-    }
+    // === OPERATING ===
+    const deltaAR = delta('103', '106')
+    // Inventario excl transit (108-005, 108-007) and almacen fiscal (108-006)
+    const deltaInventory = deltaExcl('108', '108', ['108-005', '108-006', '108-007'])
+    // Proveedores: nacionales (200) + extranjeros (204, excl LP 204-001, 204-009)
+    const deltaProveedores = delta('200', '200') + deltaExcl('204', '204', ['204-001', '204-009'])
+    // Acreedores Diversos (201)
+    const deltaAcreedores = delta('201', '201')
+    // Net tax: asset (109+110) minus liability (202+203)
+    const deltaFiscalNeto = delta('109', '110') - delta('202', '203')
 
-    // Financing cash flow = debt delta (debt increase = financing inflow)
-    let financingCashFlow = 0
-    if (priorTb) {
-      const currentDebt = sumAccountRange(tb, ACCOUNT_RANGES.debt.start, ACCOUNT_RANGES.debt.end)
-      const priorDebt = sumAccountRange(priorTb, ACCOUNT_RANGES.debt.start, ACCOUNT_RANGES.debt.end)
-      financingCashFlow = currentDebt - priorDebt
-    }
+    // === INVESTING ===
+    const investingCashFlow = -delta('120', '131')
 
-    const netCashFlow = operatingCashFlow + investingCashFlow + financingCashFlow
+    // === FINANCING ===
+    const financingCashFlow = delta('210', '210')
+    const proveedoresLP = deltaAccts(['204-001-000', '204-009-000'])
+
+    // Net cash flow = actual change in bank accounts (102) — ground truth
+    const netCashFlow = delta('102', '102')
+
+    // Operating before plug
+    const operatingBeforePlug = netIncome
+      - deltaAR - deltaInventory - deltaFiscalNeto
+      + deltaProveedores + deltaAcreedores
+
+    // Plug: "Otros Ajustes de CT" absorbs any residual so flows sum exactly
+    const deltaOtherWC = netCashFlow - operatingBeforePlug - investingCashFlow - financingCashFlow - proveedoresLP
+
+    const operatingCashFlow = operatingBeforePlug + deltaOtherWC
 
     return {
       month: current.month,
-      netIncome: pl.net_income,
+      netIncome: netIncome,
       wcAdjustments: {
         deltaAR,
         deltaInventory,
-        deltaAP,
+        deltaProveedores,
+        deltaAcreedores,
+        deltaFiscalNeto,
+        deltaOtherWC,
       },
       operatingCashFlow,
       investingCashFlow,
       financingCashFlow,
+      proveedoresLP,
       netCashFlow,
     }
   })
@@ -166,9 +182,12 @@ export function computeBreakEven(
  * @returns CashCycleData with days in each component and net cycle
  */
 export function computeCashCycle(params: {
-  accountsReceivable: number  // from TB: sum accounts 105-xxx (Clientes/CxC)
-  inventory: number           // from TB: sum accounts 115-xxx (Inventarios)
-  accountsPayable: number     // from TB: sum accounts 201-xxx (Proveedores)
+  accountsReceivable: number  // from TB: sum accounts 103-106 (Clientes/CxC)
+  inventory: number           // from TB: sum accounts 108-xxx (total inventory)
+  invPlanta: number           // Planta inventory (108 excl 005,006,007)
+  invTransito: number         // En transito (108-005 + 108-007)
+  invAlmacenFiscal: number    // Almacen fiscal (108-006)
+  accountsPayable: number     // from TB: proveedores nacionales (200) + extranjeros (204 excl LP)
   ytdRevenue: number          // YTD revenue (sum of months 1..N)
   ytdCOGS: number             // YTD COGS (sum of months 1..N)
   daysInPeriod: number        // Number of days in YTD period (e.g., 90 for Q1)
@@ -178,12 +197,18 @@ export function computeCashCycle(params: {
 
   const diasCxC = dailyRevenue > 0 ? params.accountsReceivable / dailyRevenue : 0
   const diasInventario = dailyCOGS > 0 ? params.inventory / dailyCOGS : 0
+  const diasInvPlanta = dailyCOGS > 0 ? params.invPlanta / dailyCOGS : 0
+  const diasInvTransito = dailyCOGS > 0 ? params.invTransito / dailyCOGS : 0
+  const diasInvAlmacenFiscal = dailyCOGS > 0 ? params.invAlmacenFiscal / dailyCOGS : 0
   const diasCxP = dailyCOGS > 0 ? params.accountsPayable / dailyCOGS : 0
   const cicloEfectivo = diasCxC + diasInventario - diasCxP
 
   return {
     diasCxC,
     diasInventario,
+    diasInvPlanta,
+    diasInvTransito,
+    diasInvAlmacenFiscal,
     diasCxP,
     cicloEfectivo,
   }
@@ -212,46 +237,29 @@ export function transformToWaterfall(cashFlow: CashFlowData): WaterfallBar[] {
   bars.push(netIncomeBar)
   runningTotal = cashFlow.netIncome
 
-  // Bar 2: Cuentas por Cobrar (AR increase = negative impact)
-  const arImpact = -cashFlow.wcAdjustments.deltaAR
-  const arBar: WaterfallBar = {
-    label: 'Cuentas por Cobrar',
-    value: arImpact,
-    start: runningTotal,
-    end: runningTotal + arImpact,
-    type: arImpact >= 0 ? 'positive' : 'negative',
-    range: arImpact >= 0 ? [runningTotal, runningTotal + arImpact] : [runningTotal + arImpact, runningTotal],
+  // Helper to add a waterfall bar
+  function addBar(label: string, value: number, skipIfZero = false) {
+    if (skipIfZero && Math.abs(value) < 0.5) return
+    bars.push({
+      label,
+      value,
+      start: runningTotal,
+      end: runningTotal + value,
+      type: value >= 0 ? 'positive' : 'negative',
+      range: value >= 0 ? [runningTotal, runningTotal + value] : [runningTotal + value, runningTotal],
+    })
+    runningTotal += value
   }
-  bars.push(arBar)
-  runningTotal += arImpact
 
-  // Bar 3: Inventario (inventory increase = negative impact)
-  const invImpact = -cashFlow.wcAdjustments.deltaInventory
-  const invBar: WaterfallBar = {
-    label: 'Inventario',
-    value: invImpact,
-    start: runningTotal,
-    end: runningTotal + invImpact,
-    type: invImpact >= 0 ? 'positive' : 'negative',
-    range: invImpact >= 0 ? [runningTotal, runningTotal + invImpact] : [runningTotal + invImpact, runningTotal],
-  }
-  bars.push(invBar)
-  runningTotal += invImpact
+  // WC adjustments (asset increase = negative cash impact, liability increase = positive)
+  addBar('Cuentas por Cobrar', -cashFlow.wcAdjustments.deltaAR)
+  addBar('Inventario', -cashFlow.wcAdjustments.deltaInventory)
+  addBar('Proveedores', cashFlow.wcAdjustments.deltaProveedores)
+  addBar('Acreedores Div.', cashFlow.wcAdjustments.deltaAcreedores, true)
+  addBar('Fiscal Neto', -cashFlow.wcAdjustments.deltaFiscalNeto, true)
+  addBar('Otros Ajustes CT', cashFlow.wcAdjustments.deltaOtherWC, true)
 
-  // Bar 4: Cuentas por Pagar (AP increase = positive impact)
-  const apImpact = cashFlow.wcAdjustments.deltaAP
-  const apBar: WaterfallBar = {
-    label: 'Cuentas por Pagar',
-    value: apImpact,
-    start: runningTotal,
-    end: runningTotal + apImpact,
-    type: apImpact >= 0 ? 'positive' : 'negative',
-    range: apImpact >= 0 ? [runningTotal, runningTotal + apImpact] : [runningTotal + apImpact, runningTotal],
-  }
-  bars.push(apBar)
-  runningTotal += apImpact
-
-  // Bar 5: Investing
+  // Investing
   const investingBar: WaterfallBar = {
     label: 'Inversion',
     value: cashFlow.investingCashFlow,
@@ -265,21 +273,10 @@ export function transformToWaterfall(cashFlow: CashFlowData): WaterfallBar[] {
   bars.push(investingBar)
   runningTotal += cashFlow.investingCashFlow
 
-  // Bar 6: Financing
-  const financingBar: WaterfallBar = {
-    label: 'Financiamiento',
-    value: cashFlow.financingCashFlow,
-    start: runningTotal,
-    end: runningTotal + cashFlow.financingCashFlow,
-    type: cashFlow.financingCashFlow >= 0 ? 'positive' : 'negative',
-    range: cashFlow.financingCashFlow >= 0
-      ? [runningTotal, runningTotal + cashFlow.financingCashFlow]
-      : [runningTotal + cashFlow.financingCashFlow, runningTotal],
-  }
-  bars.push(financingBar)
-  runningTotal += cashFlow.financingCashFlow
+  addBar('Deuda Financiera', cashFlow.financingCashFlow, true)
+  addBar('Proveedores LP', cashFlow.proveedoresLP, true)
 
-  // Bar 7: Net Cash Flow (total, starts from 0)
+  // Final bar: Net Cash Flow (total, starts from 0)
   const netBar: WaterfallBar = {
     label: 'Flujo Neto de Efectivo',
     value: cashFlow.netCashFlow,

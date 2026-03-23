@@ -99,6 +99,16 @@ export function ComboChart({
             tick={{ fill: CHART_COLORS.axis }}
             tickLine={{ stroke: CHART_COLORS.axis }}
             tickFormatter={formatValue}
+            domain={(() => {
+              // Y-axis domain based on actual + budget only (prior year excluded
+              // so outlier prior-year values don't compress the useful range)
+              const vals = chartData.flatMap(d => [d.actual, d.budget].filter((v): v is number => v != null))
+              if (vals.length === 0) return ['auto', 'auto'] as const
+              const min = Math.min(...vals)
+              const max = Math.max(...vals)
+              const pad = (max - min) * 0.1 || Math.abs(max) * 0.1 || 1
+              return [Math.floor(min - pad), Math.ceil(max + pad)] as const
+            })()}
           />
           <Tooltip
             contentStyle={{

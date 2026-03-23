@@ -57,10 +57,10 @@ describe('computeMonthlyCashFlow', () => {
     expect(febCF.wcAdjustments.deltaAR).toBe(50000)
     // deltaInv = 280000 - 300000 = -20000 (decrease = inflow)
     expect(febCF.wcAdjustments.deltaInventory).toBe(-20000)
-    // deltaAP = 180000 - 150000 = 30000 (increase = inflow)
-    expect(febCF.wcAdjustments.deltaAP).toBe(30000)
+    // deltaProveedores = 180000 - 150000 = 30000 (increase = inflow)
+    expect(febCF.wcAdjustments.deltaProveedores).toBe(30000)
 
-    // Operating = netIncome - deltaAR - deltaInv + deltaAP
+    // Operating = netIncome - deltaAR - deltaInv + deltaProveedores
     // = 240000 - 50000 - (-20000) + 30000 = 240000
     expect(febCF.operatingCashFlow).toBe(240000)
 
@@ -83,7 +83,7 @@ describe('computeMonthlyCashFlow', () => {
     expect(janCF.month).toBe(1)
     expect(janCF.wcAdjustments.deltaAR).toBe(0)
     expect(janCF.wcAdjustments.deltaInventory).toBe(0)
-    expect(janCF.wcAdjustments.deltaAP).toBe(0)
+    expect(janCF.wcAdjustments.deltaProveedores).toBe(0)
 
     // Operating = net income for January (no WC adjustments)
     // Net income = (800000 - 500000) - 100000 + 20000 - 30000 = 190000
@@ -105,7 +105,7 @@ describe('computeMonthlyCashFlow', () => {
     expect(febCF.wcAdjustments.deltaAR).toBeGreaterThan(0)
 
     // AP increased by 30k → should increase operating cash flow
-    expect(febCF.wcAdjustments.deltaAP).toBeGreaterThan(0)
+    expect(febCF.wcAdjustments.deltaProveedores).toBeGreaterThan(0)
 
     // Inventory decreased by 20k → should increase operating cash flow (negative delta)
     expect(febCF.wcAdjustments.deltaInventory).toBeLessThan(0)

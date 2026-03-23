@@ -12,26 +12,37 @@ import type { MonthlyMetric } from '@/lib/sales/types'
 import { CHART_COLORS } from '@/lib/charts/colors'
 import {
   formatCurrency,
+  formatCurrencyMillion,
   formatWeight,
+  formatWeightCompact,
   formatPercentage,
   formatNumber,
   getSpanishMonthName,
+  getSpanishMonthAbbr,
 } from '@/lib/charts/formatters'
 
 interface ComparisonTableProps {
   data: MonthlyMetric[]
   valueUnit: 'currency' | 'weight' | 'percentage' | 'number'
   showYTDTotal?: boolean
+  compact?: boolean
+  title?: string
 }
 
 export function ComparisonTable({
   data,
   valueUnit,
   showYTDTotal = true,
+  compact = false,
+  title,
 }: ComparisonTableProps) {
-  // Format value based on unit type
+  // Format value based on unit type and compact mode
   const formatValue = (value: number | null) => {
     if (value === null) return '—'
+    if (compact) {
+      if (valueUnit === 'currency') return formatCurrencyMillion(value)
+      if (valueUnit === 'weight') return formatWeightCompact(value)
+    }
     if (valueUnit === 'currency') return formatCurrency(value)
     if (valueUnit === 'weight') return formatWeight(value)
     if (valueUnit === 'percentage') return formatPercentage(value)
@@ -66,6 +77,108 @@ export function ComparisonTable({
       }
     : null
 
+  const monthLabel = (m: number) => compact ? getSpanishMonthAbbr(m) : getSpanishMonthName(m)
+  const cellPad = compact ? 'px-2 py-1' : ''
+  const textSize = compact ? 'text-xs' : ''
+
+  // Compact mode: 6 columns (no absolute deltas)
+  if (compact) {
+    return (
+      <div className="overflow-x-auto">
+        {title && <h3 className="text-sm font-semibold mb-2 text-slate-700">{title}</h3>}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className={`${cellPad} ${textSize}`}>Mes</TableHead>
+              <TableHead className={`text-right ${cellPad} ${textSize}`}>Actual</TableHead>
+              <TableHead className={`text-right ${cellPad} ${textSize}`}>Ppto</TableHead>
+              <TableHead className={`text-right ${cellPad} ${textSize}`}>%Δ</TableHead>
+              <TableHead className={`text-right ${cellPad} ${textSize}`}>AA</TableHead>
+              <TableHead className={`text-right ${cellPad} ${textSize}`}>%Δ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.map((item) => {
+              const budgetDelta = calculateDelta(item.actual, item.budget)
+              const yoyDelta = calculateDelta(item.actual, item.prior_year)
+              return (
+                <TableRow key={item.month}>
+                  <TableCell className={`font-medium ${cellPad} ${textSize}`}>
+                    {monthLabel(item.month)}
+                  </TableCell>
+                  <TableCell className={`text-right ${cellPad} ${textSize}`}>
+                    {formatValue(item.actual)}
+                  </TableCell>
+                  <TableCell className={`text-right ${cellPad} ${textSize}`}>
+                    {formatValue(item.budget)}
+                  </TableCell>
+                  <TableCell
+                    className={`text-right ${cellPad} ${textSize}`}
+                    style={{ color: getDeltaColor(budgetDelta.percent) }}
+                  >
+                    {budgetDelta.percent !== null ? formatPercentage(budgetDelta.percent) : '—'}
+                  </TableCell>
+                  <TableCell className={`text-right ${cellPad} ${textSize}`}>
+                    {formatValue(item.prior_year)}
+                  </TableCell>
+                  <TableCell
+                    className={`text-right ${cellPad} ${textSize}`}
+                    style={{ color: getDeltaColor(yoyDelta.percent) }}
+                  >
+                    {yoyDelta.percent !== null ? formatPercentage(yoyDelta.percent) : '—'}
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+            {ytdTotals && (
+              <TableRow className="font-bold border-t-2">
+                <TableCell className={`${cellPad} ${textSize}`}>YTD</TableCell>
+                <TableCell className={`text-right ${cellPad} ${textSize}`}>
+                  {formatValue(ytdTotals.actual)}
+                </TableCell>
+                <TableCell className={`text-right ${cellPad} ${textSize}`}>
+                  {formatValue(ytdTotals.budget)}
+                </TableCell>
+                <TableCell
+                  className={`text-right ${cellPad} ${textSize}`}
+                  style={{
+                    color: getDeltaColor(
+                      ytdTotals.budget !== null && ytdTotals.budget !== 0
+                        ? ((ytdTotals.actual - ytdTotals.budget) / ytdTotals.budget) * 100
+                        : null
+                    ),
+                  }}
+                >
+                  {ytdTotals.budget !== null && ytdTotals.budget !== 0
+                    ? formatPercentage(((ytdTotals.actual - ytdTotals.budget) / ytdTotals.budget) * 100)
+                    : '—'}
+                </TableCell>
+                <TableCell className={`text-right ${cellPad} ${textSize}`}>
+                  {formatValue(ytdTotals.prior_year)}
+                </TableCell>
+                <TableCell
+                  className={`text-right ${cellPad} ${textSize}`}
+                  style={{
+                    color: getDeltaColor(
+                      ytdTotals.prior_year !== null && ytdTotals.prior_year !== 0
+                        ? ((ytdTotals.actual - ytdTotals.prior_year) / ytdTotals.prior_year) * 100
+                        : null
+                    ),
+                  }}
+                >
+                  {ytdTotals.prior_year !== null && ytdTotals.prior_year !== 0
+                    ? formatPercentage(((ytdTotals.actual - ytdTotals.prior_year) / ytdTotals.prior_year) * 100)
+                    : '—'}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    )
+  }
+
+  // Full mode (original 8-column layout)
   return (
     <div className="mb-8 overflow-x-auto">
       <Table>

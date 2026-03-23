@@ -6,9 +6,11 @@ import type { CapitalPageData } from '@/lib/capital/types'
 
 interface ReportCapitalProps {
   capitalData: CapitalPageData
+  year: number
+  month: number
 }
 
-export function ReportCapital({ capitalData }: ReportCapitalProps) {
+export function ReportCapital({ capitalData, year, month }: ReportCapitalProps) {
   return (
     <section className="report-section">
       <h2 className="text-2xl font-bold mb-6">3. Estructura de Capital</h2>
@@ -16,7 +18,7 @@ export function ReportCapital({ capitalData }: ReportCapitalProps) {
       {/* Balance Sheet Table */}
       <div className="mb-6">
         <h3 className="text-lg font-semibold mb-3">Balance General</h3>
-        <BalanceSheetTable data={capitalData.balanceSheet} />
+        <BalanceSheetTable data={capitalData.balanceSheet} accounts={capitalData.allAccounts} year={year} month={month} />
       </div>
 
       {/* Composition Bars */}

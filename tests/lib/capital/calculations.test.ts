@@ -4,7 +4,7 @@ import { mockCurrentTB, mockPriorYearTB, mockPriorMonthTB } from './fixtures'
 
 describe('computeBalanceSheet', () => {
   it('should return correct line items from mockCurrentTB', () => {
-    const result = computeBalanceSheet(mockCurrentTB, mockPriorYearTB)
+    const result = computeBalanceSheet(mockCurrentTB, null, mockPriorYearTB)
 
     // Expected values per fixtures comments:
     // activoCirculante = 500000 + 300000 + 200000 = 1000000
@@ -13,24 +13,30 @@ describe('computeBalanceSheet', () => {
     // activoFijo = 800000 + 200000 = 1000000
     expect(result.current.activoFijo).toBe(1000000)
 
-    // pasivoCortoplazo = 150000 + 100000 + 50000 = 300000
-    expect(result.current.pasivoCortoplazo).toBe(300000)
+    // pasivoCortoplazo = 200000 + 100000 + 50000 = 350000
+    expect(result.current.pasivoCortoplazo).toBe(350000)
 
-    // pasivoLargoplazo = 300000 + 200000 = 500000
-    expect(result.current.pasivoLargoplazo).toBe(500000)
+    // pasivoLargoplazo = 300000 + 150000 = 450000
+    expect(result.current.pasivoLargoplazo).toBe(450000)
 
-    // capital = 700000 + 500000 = 1200000
+    // capitalSocial = 500000 + 500000 = 1000000
+    expect(result.current.capitalSocial).toBe(1000000)
+    // perdidasAcumuladas = -150000
+    expect(result.current.perdidasAcumuladas).toBe(-150000)
+    // resultadoEjercicio = 2000000 - 1200000 - 400000 - 50000 = 350000
+    expect(result.current.resultadoEjercicio).toBe(350000)
+    // capital = 1000000 + (-150000) + 350000 = 1200000
     expect(result.current.capital).toBe(1200000)
   })
 
   it('should return priorYear as null when priorYearTB is null', () => {
-    const result = computeBalanceSheet(mockCurrentTB, null)
+    const result = computeBalanceSheet(mockCurrentTB, null, null)
 
     expect(result.priorYear).toBeNull()
   })
 
   it('should balance: totalPasivoCapital equals totalActivo', () => {
-    const result = computeBalanceSheet(mockCurrentTB, mockPriorYearTB)
+    const result = computeBalanceSheet(mockCurrentTB, null, mockPriorYearTB)
 
     // totalActivo = 2000000
     expect(result.current.totalActivo).toBe(2000000)
@@ -118,9 +124,9 @@ describe('computeSolvencyMetrics', () => {
     const result = computeSolvencyMetrics(mockCurrentTB, plData)
 
     // currentAssets (102-131) = 500000 + 300000 + 200000 = 1000000
-    // currentLiabilities (200-209) = 150000 + 100000 + 50000 = 300000
-    // capitalTrabajoNeto = 1000000 - 300000 = 700000
-    expect(result.capitalTrabajoNeto).toBe(700000)
+    // currentLiabilities (200-209) = 200000 + 100000 + 50000 = 350000
+    // capitalTrabajoNeto = 1000000 - 350000 = 650000
+    expect(result.capitalTrabajoNeto).toBe(650000)
   })
 })
 

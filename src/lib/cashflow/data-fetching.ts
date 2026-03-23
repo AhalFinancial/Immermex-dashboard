@@ -8,7 +8,7 @@ import type { CashFlowData, CashFlowPageData, CashFlowMonthlyMetric, LiquiditySe
 import { computeMonthlyCashFlow, computeLiquidityMetrics, computeBreakEven, computeCashCycle } from './calculations'
 import { computeMonthlyPLSeries } from '@/lib/sales/calculations'
 import { getSpanishMonthName, getSpanishMonthAbbr } from '@/lib/charts/formatters'
-import { sumAccountRange } from '@/lib/kpi/calculations'
+import { sumAccountRange, sumAccountRangeExcluding, sumSpecificAccounts } from '@/lib/kpi/calculations'
 import { ACCOUNT_RANGES } from './account-ranges'
 
 const PAGE_SIZE = 1000
@@ -83,20 +83,51 @@ export async function fetchCashFlowPageData(params: {
   // For rolling liquidity: prior year months AFTER current month (month+1..12)
   const priorRollingPeriods = priorPeriods.filter((p) => p.month > month)
 
-  // Fetch trial balances for all YTD months in parallel
-  const currentTBs = await Promise.all(
-    currentYTDPeriods.map(async (p) => ({
-      month: p.month,
-      tb: await fetchTrialBalancePaginated(supabase, p.period_id),
-    }))
-  )
+  // Find December of prior year as baseline for January deltas
+  const priorDec = priorPeriods.find((p) => p.month === 12)
 
-  const priorTBs = await Promise.all(
-    priorAllPeriods.map(async (p) => ({
+  // Fetch trial balances for all YTD months in parallel
+  // Include prior December (month=0 sentinel) so January has a baseline
+  const [priorDecTB, ...currentTBsRaw] = await Promise.all([
+    priorDec
+      ? fetchTrialBalancePaginated(supabase, priorDec.period_id).then((tb) => ({
+          month: 0, // sentinel: "month before January"
+          tb,
+        }))
+      : Promise.resolve(null),
+    ...currentYTDPeriods.map(async (p) => ({
       month: p.month,
       tb: await fetchTrialBalancePaginated(supabase, p.period_id),
-    }))
-  )
+    })),
+  ])
+
+  // Prepend Dec baseline so computeMonthlyCashFlow can compute Jan deltas
+  const currentTBs = priorDecTB
+    ? [priorDecTB, ...currentTBsRaw]
+    : currentTBsRaw
+
+  // For prior year: fetch Dec of year-2 as baseline for prior Jan
+  const [priorYear2Periods] = await Promise.all([
+    fetchPeriodIdsForYear(supabase, year - 2),
+  ])
+  const priorYear2Dec = priorYear2Periods.find((p) => p.month === 12)
+
+  const [priorYear2DecTB, ...priorTBsRaw] = await Promise.all([
+    priorYear2Dec
+      ? fetchTrialBalancePaginated(supabase, priorYear2Dec.period_id).then((tb) => ({
+          month: 0,
+          tb,
+        }))
+      : Promise.resolve(null),
+    ...priorAllPeriods.map(async (p) => ({
+      month: p.month,
+      tb: await fetchTrialBalancePaginated(supabase, p.period_id),
+    })),
+  ])
+
+  const priorTBs = priorYear2DecTB
+    ? [priorYear2DecTB, ...priorTBsRaw]
+    : priorTBsRaw
 
   // Subset for rolling liquidity (months after current month in prior year)
   const priorRollingTBs = priorTBs.filter((tb) =>
@@ -116,15 +147,17 @@ export async function fetchCashFlowPageData(params: {
   const salesMXN = salesRows.reduce((sum, row) => sum + (row.mxn || 0), 0)
   const salesTON = salesKGS / 1000
 
-  // Compute cash flow series
-  const currentCashFlows = currentTBs.length > 0 ? computeMonthlyCashFlow(currentTBs) : []
-  const priorCashFlows = priorTBs.length > 0 ? computeMonthlyCashFlow(priorTBs) : []
+  // Compute cash flow series (filter out month=0 sentinel used as baseline)
+  const currentCashFlowsRaw = currentTBs.length > 0 ? computeMonthlyCashFlow(currentTBs) : []
+  const currentCashFlows = currentCashFlowsRaw.filter((cf) => cf.month > 0)
+  const priorCashFlowsRaw = priorTBs.length > 0 ? computeMonthlyCashFlow(priorTBs) : []
+  const priorCashFlows = priorCashFlowsRaw.filter((cf) => cf.month > 0)
 
-  // Compute 12-month rolling liquidity series
+  // Compute 12-month rolling liquidity series (exclude month=0 sentinel)
   // Prior year (months after current month) → current year (months 1..month)
   const rollingTBs: Array<{ month: number; year: number; tb: TrialBalanceRow[] }> = [
-    ...priorRollingTBs.map((tb) => ({ ...tb, year: year - 1 })),
-    ...currentTBs.map((tb) => ({ ...tb, year })),
+    ...priorRollingTBs.filter((tb) => tb.month > 0).map((tb) => ({ ...tb, year: year - 1 })),
+    ...currentTBs.filter((tb) => tb.month > 0).map((tb) => ({ ...tb, year })),
   ]
 
   const liquiditySeries: LiquiditySeriesPoint[] = rollingTBs.map((tb) => {
@@ -152,8 +185,11 @@ export async function fetchCashFlowPageData(params: {
         capitalDeTrabajoRatio: 0,
       }
 
-  // Compute break-even for selected month
-  const plSeries = currentTBs.length > 0 ? computeMonthlyPLSeries(currentTBs) : []
+  // Compute break-even for selected month (exclude month=0 sentinel BEFORE computing P&L,
+  // because P&L accounts reset at year-start — Jan YTD should subtract 0, not Dec prior year)
+  const plSeries = currentTBs.length > 0
+    ? computeMonthlyPLSeries(currentTBs.filter((tb) => tb.month > 0))
+    : []
   const currentMonthPL = plSeries.find((pl) => pl.month === month)
   const breakEven = currentMonthPL
     ? computeBreakEven(
@@ -209,7 +245,14 @@ export async function fetchCashFlowPageData(params: {
     // Get current period balances
     const accountsReceivable = sumAccountRange(currentMonthTB.tb, ACCOUNT_RANGES.clientes.start, ACCOUNT_RANGES.clientes.end)
     const inventory = sumAccountRange(currentMonthTB.tb, ACCOUNT_RANGES.inventory.start, ACCOUNT_RANGES.inventory.end)
-    const accountsPayable = sumAccountRange(currentMonthTB.tb, ACCOUNT_RANGES.accounts_payable.start, ACCOUNT_RANGES.accounts_payable.end)
+    // Inventory breakdown: planta (excl transit & almacen fiscal), transito, almacen fiscal
+    const invPlanta = sumAccountRangeExcluding(currentMonthTB.tb, '108', '108', ['108-005', '108-006', '108-007'])
+    const invTransito = sumSpecificAccounts(currentMonthTB.tb, ['108-005-000', '108-007-000'])
+    const invAlmacenFiscal = sumSpecificAccounts(currentMonthTB.tb, ['108-006-000'])
+    // CxP: proveedores nacionales (200) + extranjeros (204, excl LP 204-001, 204-009)
+    const provNacionales = sumAccountRange(currentMonthTB.tb, ACCOUNT_RANGES.accounts_payable.start, ACCOUNT_RANGES.accounts_payable.end)
+    const provExtranjeros = sumAccountRangeExcluding(currentMonthTB.tb, '204', '204', ['204-001', '204-009'])
+    const accountsPayable = provNacionales + provExtranjeros
 
     // Compute YTD revenue and COGS (sum all months 1..month)
     const ytdRevenue = plSeries.reduce((sum, pl) => sum + pl.revenue, 0)
@@ -221,6 +264,9 @@ export async function fetchCashFlowPageData(params: {
     cashCycle = computeCashCycle({
       accountsReceivable,
       inventory,
+      invPlanta,
+      invTransito,
+      invAlmacenFiscal,
       accountsPayable,
       ytdRevenue,
       ytdCOGS,
@@ -257,12 +303,24 @@ export async function fetchCashFlowSeries(params: {
 
   if (ytdPeriods.length === 0) return []
 
-  const tbs = await Promise.all(
-    ytdPeriods.map(async (p) => ({
+  // Fetch Dec of prior year as baseline for January
+  const priorPeriods = await fetchPeriodIdsForYear(supabase, year - 1)
+  const priorDec = priorPeriods.find((p) => p.month === 12)
+
+  const [priorDecTB, ...ytdTBs] = await Promise.all([
+    priorDec
+      ? fetchTrialBalancePaginated(supabase, priorDec.period_id).then((tb) => ({
+          month: 0,
+          tb,
+        }))
+      : Promise.resolve(null),
+    ...ytdPeriods.map(async (p) => ({
       month: p.month,
       tb: await fetchTrialBalancePaginated(supabase, p.period_id),
-    }))
-  )
+    })),
+  ])
 
-  return computeMonthlyCashFlow(tbs)
+  const tbs = priorDecTB ? [priorDecTB, ...ytdTBs] : ytdTBs
+
+  return computeMonthlyCashFlow(tbs).filter((cf) => cf.month > 0)
 }

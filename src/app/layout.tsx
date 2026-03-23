@@ -3,6 +3,7 @@ import "./globals.css";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { SidebarNav } from "@/components/SidebarNav";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -19,10 +20,12 @@ export default function RootLayout({
   return (
     <html lang="es" className={cn("font-sans", geist.variable)}>
       <body>
-        <SidebarNav />
-        <div className="ml-12">
-          {children}
-        </div>
+        <TooltipProvider delay={200}>
+          <SidebarNav />
+          <div className="ml-12">
+            {children}
+          </div>
+        </TooltipProvider>
       </body>
     </html>
   );

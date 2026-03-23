@@ -16,17 +16,23 @@
  */
 export const ACCOUNT_RANGES = {
   // Balance sheet items for working capital
-  cash: { start: '101', end: '101' },             // Cash and bank accounts
+  cash: { start: '102', end: '102' },             // Bancos (bank accounts)
   accounts_receivable: { start: '103', end: '106' }, // Trade receivables
-  clientes: { start: '105', end: '105' },          // Clientes (for cash cycle CxC)
-  inventory: { start: '115', end: '119' },         // Inventory accounts
-  accounts_payable: { start: '201', end: '201' },  // Trade payables (for cash cycle CxP)
-  fixed_assets: { start: '120', end: '131' },      // Property, plant, equipment
-  debt: { start: '202', end: '299' },              // Loans and financing
+  clientes: { start: '103', end: '106' },          // Clientes / CxC (103-106, for cash cycle)
+  inventory: { start: '108', end: '108' },         // Inventario (108-xxx-xxx)
+  other_current_assets: { start: '107', end: '111' }, // Pagos anticipados, IVA, impuestos (excl 108)
+  deposits: { start: '140', end: '140' },           // Depositos en garantia
+  accounts_payable: { start: '200', end: '200' },  // Proveedores nacionales (trade payables)
+  proveedores_extranjeros: { start: '204', end: '204' }, // Proveedores extranjeros (excl LP 204-001, 204-009)
+  other_operating_liabilities: { start: '201', end: '206' }, // Acreedores, impuestos, prov ext, PTU, anticipos
+  proveedores_transito: { start: '207', end: '207' },       // Proveedores en Transito (nets to zero with 108-007)
+  almacen_fiscal: { start: '208', end: '208' },             // Almacen Fiscal (nets to zero with 108-006)
+  fixed_assets: { start: '120', end: '131' },      // Maquinaria, equipo, depreciacion
+  debt: { start: '210', end: '210' },              // Deudas Financieras (actual loans)
 
   // Aggregates for liquidity ratios (per STATE.md)
   current_assets: { start: '102', end: '131' },    // All current assets
-  current_liabilities: { start: '200', end: '200' }, // All current liabilities
+  current_liabilities: { start: '200', end: '208' }, // All current liabilities (proveedores, acreedores, impuestos, IVA, prov ext, PTU, anticipos, transito, almacen fiscal)
   total_assets: { start: '100', end: '199' },      // All assets
   total_liabilities: { start: '200', end: '299' }, // All liabilities
 

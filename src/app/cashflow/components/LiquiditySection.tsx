@@ -10,105 +10,27 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts'
-import { Card, CardContent } from '@/components/ui/card'
-import type { LiquidityMetrics, LiquiditySeriesPoint } from '@/lib/cashflow/types'
+import type { LiquiditySeriesPoint } from '@/lib/cashflow/types'
 import { CHART_COLORS } from '@/lib/charts/colors'
 import { formatCurrency } from '@/lib/charts/formatters'
 
 interface LiquiditySectionProps {
-  currentLiquidity: LiquidityMetrics
   liquiditySeries: LiquiditySeriesPoint[]
 }
 
-export function LiquiditySection({ currentLiquidity, liquiditySeries }: LiquiditySectionProps) {
+export function LiquiditySection({ liquiditySeries }: LiquiditySectionProps) {
   // Transform series data for full trend chart (12-month rolling)
   const trendData = liquiditySeries.map((point) => ({
     label: point.label,
     razonCirculante: point.razonCirculante,
     pruebaAcida: point.pruebaAcida,
-    capitalDeTrabajo: point.capitalDeTrabajo / 1_000_000, // Convert to millions for readability
+    capitalDeTrabajo: point.capitalDeTrabajo / 1_000_000,
   }))
 
   return (
     <div className="mb-12">
-      <h2 className="text-xl font-bold mb-4">Metricas de Liquidez</h2>
+      <h2 className="text-xl font-bold mb-4">Tendencia de Liquidez (12 Meses)</h2>
 
-      {/* Part A: 3 Liquidity Cards with Sparklines */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {/* Card 1: Razon Circulante */}
-        <Card className="p-4">
-          <CardContent className="p-0">
-            <div className="text-xs text-muted-foreground mb-1">Razon Circulante</div>
-            <div className="text-2xl font-bold mb-2">
-              {currentLiquidity.razonCirculante.toFixed(2)}
-            </div>
-            <div aria-hidden="true">
-              <ResponsiveContainer width={80} height={30}>
-                <LineChart data={liquiditySeries}>
-                  <Line
-                    type="monotone"
-                    dataKey="razonCirculante"
-                    stroke={CHART_COLORS.actual}
-                    strokeWidth={1.5}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Card 2: Prueba Acida */}
-        <Card className="p-4">
-          <CardContent className="p-0">
-            <div className="text-xs text-muted-foreground mb-1">Prueba Acida</div>
-            <div className="text-2xl font-bold mb-2">
-              {currentLiquidity.pruebaAcida.toFixed(2)}
-            </div>
-            <div aria-hidden="true">
-              <ResponsiveContainer width={80} height={30}>
-                <LineChart data={liquiditySeries}>
-                  <Line
-                    type="monotone"
-                    dataKey="pruebaAcida"
-                    stroke={CHART_COLORS.actual}
-                    strokeWidth={1.5}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Card 3: Capital de Trabajo */}
-        <Card className="p-4">
-          <CardContent className="p-0">
-            <div className="text-xs text-muted-foreground mb-1">Capital de Trabajo</div>
-            <div className="text-2xl font-bold mb-2">
-              {formatCurrency(currentLiquidity.capitalDeTrabajo)}
-            </div>
-            <div className="text-xs text-muted-foreground mb-2">
-              {(currentLiquidity.capitalDeTrabajoRatio * 100).toFixed(1)}% de Activos
-            </div>
-            <div aria-hidden="true">
-              <ResponsiveContainer width={80} height={30}>
-                <LineChart data={liquiditySeries}>
-                  <Line
-                    type="monotone"
-                    dataKey="capitalDeTrabajo"
-                    stroke={CHART_COLORS.actual}
-                    strokeWidth={1.5}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Part B: 12-Month Rolling Trend Chart */}
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={trendData}>
           <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />

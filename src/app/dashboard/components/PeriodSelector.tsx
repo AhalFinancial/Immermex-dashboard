@@ -4,7 +4,9 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
@@ -26,30 +28,38 @@ export function PeriodSelector({ periods, current }: PeriodSelectorProps) {
 
   const handlePeriodChange = (value: string | null) => {
     if (!value) return
-
-    // Create new URLSearchParams preserving existing params
     const params = new URLSearchParams(searchParams.toString())
     params.set('period', value)
-
-    // Navigate with updated period param (stay on current page)
     router.push(`${pathname}?${params.toString()}`)
+  }
+
+  // Group periods by year for easier navigation
+  const byYear = new Map<number, typeof periods>()
+  for (const p of periods) {
+    if (!byYear.has(p.year)) byYear.set(p.year, [])
+    byYear.get(p.year)!.push(p)
   }
 
   return (
     <div className="flex items-center gap-2">
-      <label className="text-sm font-medium">Periodo:</label>
+      <label className="text-sm font-medium text-muted-foreground">Periodo:</label>
       <Select value={current} onValueChange={handlePeriodChange}>
-        <SelectTrigger className="w-[150px]">
+        <SelectTrigger className="w-[180px]">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {periods.map((period) => (
-            <SelectItem
-              key={period.period_id}
-              value={`${period.year}-${period.month}`}
-            >
-              {period.period_name}
-            </SelectItem>
+          {[...byYear.entries()].map(([year, yearPeriods]) => (
+            <SelectGroup key={year}>
+              <SelectLabel className="text-xs font-bold text-muted-foreground">{year}</SelectLabel>
+              {yearPeriods.map((period) => (
+                <SelectItem
+                  key={period.period_id}
+                  value={`${period.year}-${period.month}`}
+                >
+                  {period.period_name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
           ))}
         </SelectContent>
       </Select>

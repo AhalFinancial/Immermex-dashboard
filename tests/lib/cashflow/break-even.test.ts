@@ -79,11 +79,16 @@ describe('transformToWaterfall', () => {
       wcAdjustments: {
         deltaAR: 50000,        // Outflow (subtracted)
         deltaInventory: -20000, // Inflow (added back)
-        deltaAP: 30000,        // Inflow (added)
+
+        deltaProveedores: 30000,
+        deltaAcreedores: 0,
+        deltaFiscalNeto: 0,
+        deltaOtherWC: 0,
       },
       operatingCashFlow: 240000,
       investingCashFlow: -50000,
       financingCashFlow: 20000,
+      proveedoresLP: 0,
       netCashFlow: 210000,
     }
 
@@ -155,11 +160,16 @@ describe('transformToWaterfall', () => {
       wcAdjustments: {
         deltaAR: 100000,  // Large outflow
         deltaInventory: 0,
-        deltaAP: 0,
+
+        deltaProveedores: 0,
+        deltaAcreedores: 0,
+        deltaFiscalNeto: 0,
+        deltaOtherWC: 0,
       },
       operatingCashFlow: -50000,
       investingCashFlow: -30000,
       financingCashFlow: 10000,
+      proveedoresLP: 0,
       netCashFlow: -70000,
     }
 

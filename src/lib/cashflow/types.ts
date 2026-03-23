@@ -12,17 +12,21 @@ export interface CashFlowData {
   // Operating activities
   netIncome: number
   wcAdjustments: {
-    deltaAR: number        // Change in Accounts Receivable (increase = cash outflow)
-    deltaInventory: number  // Change in Inventory (increase = cash outflow)
-    deltaAP: number        // Change in Accounts Payable (increase = cash inflow)
+    deltaAR: number              // CxC (103-106)
+    deltaInventory: number       // Inventario (108, excl transit & almacen fiscal)
+    deltaProveedores: number     // Proveedores nacionales (200) + extranjeros (204, excl LP)
+    deltaAcreedores: number      // Acreedores Diversos (201)
+    deltaFiscalNeto: number      // Net tax: assets (109+110) - liabilities (202+203)
+    deltaOtherWC: number         // Plug: residual so Op+Inv+Fin = Net Cash Flow
   }
   operatingCashFlow: number
   // Investing activities
-  investingCashFlow: number // Fixed asset changes
+  investingCashFlow: number   // Fixed asset changes (120-131)
   // Financing activities
-  financingCashFlow: number // Debt/equity changes
+  financingCashFlow: number   // Deuda Financiera (210)
+  proveedoresLP: number       // Proveedores LP (204-001, 204-009)
   // Totals
-  netCashFlow: number
+  netCashFlow: number         // Actual cash delta (from bank accounts 102)
 }
 
 /** Liquidity metrics from balance sheet (per D-05, D-06, D-07, D-08) */
@@ -77,6 +81,9 @@ export interface LiquiditySeriesPoint {
 export interface CashCycleData {
   diasCxC: number        // Accounts Receivable / Daily Revenue
   diasInventario: number // Inventory / Daily COGS
+  diasInvPlanta: number  // Planta inventory days (108 excl 005,006,007)
+  diasInvTransito: number // En transito inventory days (108-005 + 108-007)
+  diasInvAlmacenFiscal: number // Almacen fiscal inventory days (108-006)
   diasCxP: number        // Accounts Payable / Daily Purchases (COGS proxy)
   cicloEfectivo: number  // diasCxC + diasInventario - diasCxP
 }

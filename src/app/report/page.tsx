@@ -146,17 +146,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
     const currentPLSeries = computeMonthlyPLSeries(currentTBs)
     const priorPLSeries = computeMonthlyPLSeries(priorTBs)
 
-    // Extract P&L for selected month
-    const actualPL = currentPLSeries.find((pl) => pl.month === month) || null
-    const priorYearPL = priorPLSeries.find((pl) => pl.month === month) || null
-    const budgetPL = null // No budget for P&L details
-
-    // Build P&L data object
-    const plData = {
-      actual: actualPL,
-      budget: budgetPL,
-      priorYear: priorYearPL,
-    }
+    // P&L series are passed directly to PLTable (month-by-month compact format)
 
     // Format period for display
     const periodDisplay = `${getSpanishMonthName(month)} ${year}`
@@ -182,13 +172,13 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
         </div>
 
         {/* Section 1: Resultados */}
-        <ReportResultados salesData={salesData} plData={plData} />
+        <ReportResultados salesData={salesData} actualPLSeries={currentPLSeries} priorYearPLSeries={priorPLSeries} year={year} currentMonth={month} />
 
         {/* Section 2: Flujo de Efectivo */}
         <ReportFlujo cashFlowData={cashFlowData} year={year} />
 
         {/* Section 3: Estructura de Capital */}
-        <ReportCapital capitalData={capitalData} />
+        <ReportCapital capitalData={capitalData} year={year} month={month} />
 
         {/* Section 4: Inventario */}
         <ReportInventario kpis={inventoryData.kpis} />

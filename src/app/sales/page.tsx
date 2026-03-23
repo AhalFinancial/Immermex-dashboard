@@ -126,7 +126,6 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           valueUnit="weight"
           view={view as 'mensual' | 'ytd'}
         />
-        <ComparisonTable data={processedData.ventas_ton} valueUnit="weight" />
 
         {/* Section 2: Ventas MXN */}
         <ComboChart
@@ -136,7 +135,12 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           valueUnit="currency"
           view={view as 'mensual' | 'ytd'}
         />
-        <ComparisonTable data={processedData.ventas_mxn} valueUnit="currency" />
+
+        {/* Compact comparison tables side by side */}
+        <div className="grid grid-cols-2 gap-6 mb-8">
+          <ComparisonTable data={processedData.ventas_ton} valueUnit="weight" compact title="Ventas TON" />
+          <ComparisonTable data={processedData.ventas_mxn} valueUnit="currency" compact title="Ventas MXN" />
+        </div>
 
         {/* Section 3: Precio Promedio/kg — Rolling 12 months */}
         <TrendSection
@@ -152,16 +156,16 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           ]}
         />
 
-        {/* Top Clients Table */}
-        <div className="mb-12">
-          <h2 className="text-xl font-bold mb-4">Top 10 Clientes</h2>
-          <TopClientsTable clients={topClients} />
-        </div>
-
-        {/* Top Familias Table */}
-        <div className="mb-12">
-          <h2 className="text-xl font-bold mb-4">Top 10 Familias</h2>
-          <TopFamiliasTable familias={topFamilias} />
+        {/* Top Clients & Familias side by side */}
+        <div className="grid grid-cols-2 gap-6 mb-8">
+          <div>
+            <h3 className="text-sm font-semibold mb-2 text-slate-700">Top 10 Clientes</h3>
+            <TopClientsTable clients={topClients} compact />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold mb-2 text-slate-700">Top 10 Familias</h3>
+            <TopFamiliasTable familias={topFamilias} compact />
+          </div>
         </div>
 
         {/* Sales Analysis Section */}

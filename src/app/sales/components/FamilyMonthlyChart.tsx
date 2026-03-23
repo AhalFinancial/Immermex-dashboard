@@ -3,8 +3,8 @@
 // Family Monthly Chart: Stacked bars by client for selected family (current + prior year)
 
 import { useMemo } from 'react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { getSpanishMonthAbbr, formatWeight } from '@/lib/charts/formatters'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LabelList } from 'recharts'
+import { getSpanishMonthAbbr, formatWeight, formatWeightCompact } from '@/lib/charts/formatters'
 import { CHART_COLORS } from '@/lib/charts/colors'
 
 interface FamilyMonthlyChartProps {
@@ -45,6 +45,13 @@ export function FamilyMonthlyChart({ data, familyName }: FamilyMonthlyChartProps
         monthData[client] = entry ? entry.tons : 0
       }
 
+      // Compute stacked total for label
+      let stackTotal = 0
+      for (const client of clientValues) {
+        stackTotal += (monthData[client] as number) || 0
+      }
+      monthData['_total'] = stackTotal
+
       // Add total prior year for this month (all clients combined)
       const priorYearTotal = data
         .filter((d) => d.month === month)
@@ -59,6 +66,27 @@ export function FamilyMonthlyChart({ data, familyName }: FamilyMonthlyChartProps
   const clientValues = useMemo(() => {
     return Array.from(new Set(data.map((d) => d.client))).sort()
   }, [data])
+
+  const renderStackLabel = (props: any) => {
+    const { x, y, width, index } = props
+    const total = chartData[index]?.['_total'] as number
+    if (!total) return null
+    return (
+      <text x={x + width / 2} y={y - 4} textAnchor="middle" fontSize={11} fill="#334155">
+        {formatWeightCompact(total)}
+      </text>
+    )
+  }
+
+  const renderPYLabel = (props: any) => {
+    const { x, y, width, value } = props
+    if (!value) return null
+    return (
+      <text x={x + width / 2} y={y - 4} textAnchor="middle" fontSize={11} fill="#64748b">
+        {formatWeightCompact(value as number)}
+      </text>
+    )
+  }
 
   return (
     <div>
@@ -97,13 +125,19 @@ export function FamilyMonthlyChart({ data, familyName }: FamilyMonthlyChartProps
               dataKey={client}
               stackId="current"
               fill={CLIENT_COLORS[index % CLIENT_COLORS.length]}
-            />
+            >
+              {index === clientValues.length - 1 && (
+                <LabelList content={renderStackLabel} position="top" />
+              )}
+            </Bar>
           ))}
           <Bar
             dataKey="prior_year_total"
             fill={CHART_COLORS.prior_year}
             opacity={0.7}
-          />
+          >
+            <LabelList content={renderPYLabel} position="top" />
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
     </div>

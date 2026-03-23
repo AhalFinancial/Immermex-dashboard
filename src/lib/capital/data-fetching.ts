@@ -96,7 +96,7 @@ export async function fetchCapitalPageData(params: {
   ])
 
   // Compute balance sheet
-  const balanceSheet = computeBalanceSheet(currentTB, priorYearTB)
+  const balanceSheet = computeBalanceSheet(currentTB, priorMonthTB, priorYearTB)
 
   // Compute P&L data (for EBIT and interest expense)
   const plData = computeMonthlyPL(currentTB, priorMonthTB)
@@ -185,6 +185,7 @@ export async function fetchCapitalPageData(params: {
   // Build all accounts detail (for detailed balance sheet view)
   const allAccounts = Array.from(accountCodes).sort().map(code => {
     const currentBalance = currentTB.find((row) => row.cuenta_codigo === code)?.saldo_final || 0
+    const priorMonthBalance = priorMonthTB?.find((row) => row.cuenta_codigo === code)?.saldo_final ?? null
     const priorYearBalance = priorYearTB?.find((row) => row.cuenta_codigo === code)?.saldo_final || null
     const detail = accountDetails.get(code)
 
@@ -193,6 +194,7 @@ export async function fetchCapitalPageData(params: {
       cuentaNombre: detail?.nombre || 'Unknown',
       level: detail?.level || 4,
       currentBalance,
+      priorMonthBalance,
       priorYearBalance,
     }
   })

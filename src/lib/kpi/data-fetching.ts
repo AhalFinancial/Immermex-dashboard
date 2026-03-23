@@ -234,47 +234,39 @@ export async function fetchDashboardData(params: {
 }
 
 /**
- * Fetches available periods that have completed uploads
- * Returns periods ordered by year DESC, month DESC
+ * Fetches available periods that have trial balance data.
+ * Returns periods ordered by year DESC, month DESC.
+ *
+ * Queries one row per known period_id to check for data presence.
+ * dim_period is small (~24-36 rows), so parallel existence checks are fast.
  */
 export async function fetchAvailablePeriods(): Promise<PeriodInfo[]> {
   const supabase = await createClient()
 
-  // Get periods with completed uploads
-  const { data: batchData, error: batchError } = await supabase
-    .from('upload_batches')
-    .select('batch_key')
-    .eq('status', 'completed')
-
-  if (batchError) throw batchError
-
-  // Extract unique year-month pairs from batch_keys (format: YYYY-MM)
-  const batches = (batchData || []) as Array<{ batch_key: string }>
-  const periodKeys = new Set(
-    batches
-      .map((batch) => batch.batch_key.split('_')[0]) // strip _v2 suffix
-      .filter((key) => /^\d{4}-\d{1,2}$/.test(key))  // only YYYY-MM format
-  )
-
-  // Build OR filter for year/month pairs to match dim_period (BIGSERIAL period_id)
-  const yearMonthFilters = Array.from(periodKeys).map((key) => {
-    const [year, month] = key.split('-')
-    return `and(year.eq.${parseInt(year)},month.eq.${parseInt(month)})`
-  })
-
-  if (yearMonthFilters.length === 0) return []
-
-  // Fetch period details by year/month (not by period_id)
-  const { data: periodData, error: periodError } = await supabase
+  // Get all defined periods
+  const { data: rawPeriods, error: periodError } = await supabase
     .from('dim_period')
     .select('period_id, period_name, year, month')
-    .or(yearMonthFilters.join(','))
     .order('year', { ascending: false })
     .order('month', { ascending: false })
 
   if (periodError) throw periodError
+  const allPeriods = (rawPeriods || []) as PeriodInfo[]
+  if (allPeriods.length === 0) return []
 
-  return periodData || []
+  // Check each period for at least 1 TB row (parallel, head-only = very fast)
+  const checks = await Promise.all(
+    allPeriods.map(async (p) => {
+      const { data } = await supabase
+        .from('gl_trial_balance')
+        .select('id')
+        .eq('period_id', p.period_id)
+        .limit(1)
+      return { period: p, hasData: (data?.length ?? 0) > 0 }
+    })
+  )
+
+  return checks.filter((c) => c.hasData).map((c) => c.period)
 }
 
 /**

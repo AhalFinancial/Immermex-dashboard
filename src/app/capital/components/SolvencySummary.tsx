@@ -52,6 +52,12 @@ export function SolvencySummary({ metrics, series }: SolvencySummaryProps) {
       format: (v: number) => v.toFixed(2),
     },
     {
+      key: 'apalancamientoConCosto',
+      label: 'Apalancamiento con Costo',
+      value: metrics.apalancamientoConCosto,
+      format: (v: number) => v.toFixed(2),
+    },
+    {
       key: 'coberturaIntereses',
       label: 'Cobertura de Intereses',
       value: metrics.coberturaIntereses,
@@ -74,7 +80,7 @@ export function SolvencySummary({ metrics, series }: SolvencySummaryProps) {
   ]
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
       {cards.map((card) => {
         const trafficLightKey = card.dataKey || card.key
         const trafficLight = getSolvencyTrafficLight(

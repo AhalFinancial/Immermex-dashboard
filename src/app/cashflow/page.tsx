@@ -7,7 +7,6 @@ import { CashFlowSummary } from './components/CashFlowSummary'
 import { WaterfallSection } from './components/WaterfallSection'
 import { MonthlyCashFlowSection } from './components/MonthlyCashFlowSection'
 import { LiquiditySection } from './components/LiquiditySection'
-import { BreakEvenSection } from './components/BreakEvenSection'
 import { CashFlowStatement } from './components/CashFlowStatement'
 import { CashCycleWaterfall } from './components/CashCycleWaterfall'
 
@@ -73,40 +72,48 @@ export default async function CashFlowPage({ searchParams }: CashFlowPageProps) 
           </div>
         </div>
 
-        {/* KPI Summary Cards */}
+        {/* KPI Summary Cards (with sparklines) */}
         <CashFlowSummary
           cashFlow={cashFlowData.currentMonthCashFlow}
           liquidity={cashFlowData.currentLiquidity}
-        />
-
-        {/* Waterfall Chart Section */}
-        <WaterfallSection cashFlow={cashFlowData.currentMonthCashFlow} />
-
-        {/* Monthly Cash Flow Stacked Bars (includes current + prior year) */}
-        <MonthlyCashFlowSection
-          cashFlowSeries={cashFlowData.cashFlowSeries}
-          priorYearCashFlowSeries={cashFlowData.priorYearCashFlowSeries}
-          currentMonth={month}
-        />
-
-        {/* Cash Flow Financial Statement (month-by-month table) */}
-        {cashFlowData.cashFlowSeries.length > 0 && (
-          <CashFlowStatement cashFlows={cashFlowData.cashFlowSeries} year={year} />
-        )}
-
-        {/* Liquidity Metrics Cards + Trend Chart */}
-        <LiquiditySection
-          currentLiquidity={cashFlowData.currentLiquidity}
           liquiditySeries={cashFlowData.liquiditySeries}
         />
 
+        {/* Cash Flow Financial Statement */}
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          {cashFlowData.cashFlowSeries.length > 0 && (
+            <CashFlowStatement cashFlows={cashFlowData.cashFlowSeries} year={year} />
+          )}
+        </section>
+
+        {/* Monthly Cash Flow Stacked Bars (year trend first) */}
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <MonthlyCashFlowSection
+            cashFlowSeries={cashFlowData.cashFlowSeries}
+            priorYearCashFlowSeries={cashFlowData.priorYearCashFlowSeries}
+            currentMonth={month}
+          />
+        </section>
+
+        {/* Waterfall Chart (month detail) */}
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <WaterfallSection cashFlow={cashFlowData.currentMonthCashFlow} />
+        </section>
+
+        {/* Liquidity Trend Chart */}
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <LiquiditySection
+            liquiditySeries={cashFlowData.liquiditySeries}
+          />
+        </section>
+
         {/* Cash Conversion Cycle Waterfall */}
         {cashFlowData.cashCycle && (
-          <CashCycleWaterfall data={cashFlowData.cashCycle} />
+          <section className="border-t border-slate-200 pt-6 mt-6">
+            <CashCycleWaterfall data={cashFlowData.cashCycle} />
+          </section>
         )}
 
-        {/* Break-Even Gauge */}
-        <BreakEvenSection breakEven={cashFlowData.breakEven} />
       </main>
     )
   } catch (error) {

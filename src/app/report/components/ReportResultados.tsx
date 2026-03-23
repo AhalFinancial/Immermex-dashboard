@@ -9,11 +9,10 @@ import type { MonthlyPL, MonthlyMetric } from '@/lib/sales/types'
 
 interface ReportResultadosProps {
   salesData: SalesTimeSeriesData
-  plData: {
-    actual: MonthlyPL | null
-    budget: MonthlyPL | null
-    priorYear: MonthlyPL | null
-  }
+  actualPLSeries: MonthlyPL[]
+  priorYearPLSeries: MonthlyPL[]
+  year: number
+  currentMonth: number
 }
 
 /**
@@ -36,7 +35,7 @@ function compute12MonthRolling(data: MonthlyMetric[]): MonthlyMetric[] {
   })
 }
 
-export function ReportResultados({ salesData, plData }: ReportResultadosProps) {
+export function ReportResultados({ salesData, actualPLSeries, priorYearPLSeries, year, currentMonth }: ReportResultadosProps) {
   const [view, setView] = useState<'mensual' | 'ytd'>('mensual')
 
   return (
@@ -93,7 +92,7 @@ export function ReportResultados({ salesData, plData }: ReportResultadosProps) {
 
       {/* P&L Table */}
       <div className="mb-6">
-        <PLTable data={plData} view={view} />
+        <PLTable actualSeries={actualPLSeries} budgetSeries={[]} priorYearSeries={priorYearPLSeries} year={year} currentMonth={currentMonth} />
       </div>
 
       {/* Precio/kg Trend with 12-month rolling average */}

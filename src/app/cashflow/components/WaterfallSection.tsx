@@ -7,17 +7,32 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
+  ReferenceLine,
   Rectangle,
 } from 'recharts'
 import type { CashFlowData } from '@/lib/cashflow/types'
 import { transformToWaterfall } from '@/lib/cashflow/calculations'
-import { formatCurrency, formatNumber } from '@/lib/charts/formatters'
+import { formatCurrencyMillion } from '@/lib/charts/formatters'
 import { CHART_COLORS } from '@/lib/charts/colors'
 
 interface WaterfallSectionProps {
   cashFlow: CashFlowData | null
+}
+
+/** Short labels for x-axis to avoid clipping */
+const SHORT_LABELS: Record<string, string> = {
+  'Utilidad Neta': 'Util. Neta',
+  'Cuentas por Cobrar': 'CxC',
+  'Inventario': 'Inventario',
+  'Proveedores': 'Proveed.',
+  'Acreedores Div.': 'Acreed.',
+  'Fiscal Neto': 'Fiscal',
+  'Otros Ajustes CT': 'Otros CT',
+  'Inversion': 'Inversion',
+  'Deuda Financiera': 'Deuda Fin.',
+  'Proveedores LP': 'Prov. LP',
+  'Flujo Neto de Efectivo': 'Flujo Neto',
 }
 
 export function WaterfallSection({ cashFlow }: WaterfallSectionProps) {
@@ -30,17 +45,21 @@ export function WaterfallSection({ cashFlow }: WaterfallSectionProps) {
     )
   }
 
-  const waterfallData = transformToWaterfall(cashFlow)
+  const waterfallData = transformToWaterfall(cashFlow).map(bar => ({
+    ...bar,
+    shortLabel: SHORT_LABELS[bar.label] || bar.label,
+  }))
 
-  // Custom shape renderer for waterfall bars
   const WaterfallBar = (props: any) => {
-    const { fill, x, y, width, height, payload } = props
+    const { x, y, width, height, payload } = props
 
-    // Determine color based on bar type
-    let barColor: string = CHART_COLORS.actual
-    if (payload.type === 'positive') {
+    // Color based on sign: green positive, red negative, blue total
+    let barColor: string
+    if (payload.type === 'total') {
+      barColor = payload.value >= 0 ? CHART_COLORS.positive : CHART_COLORS.negative
+    } else if (payload.type === 'positive') {
       barColor = CHART_COLORS.positive
-    } else if (payload.type === 'negative') {
+    } else {
       barColor = CHART_COLORS.negative
     }
 
@@ -51,80 +70,46 @@ export function WaterfallSection({ cashFlow }: WaterfallSectionProps) {
         width={width}
         height={height}
         fill={barColor}
-        radius={[4, 4, 0, 0]}
+        radius={[3, 3, 0, 0]}
       />
     )
   }
 
   return (
-    <div className="mb-12">
+    <div className="mb-8">
       <h2 className="text-xl font-bold mb-4">Flujo de Efectivo del Mes</h2>
 
-      <ResponsiveContainer width="100%" height={400}>
-        <BarChart data={waterfallData}>
+      <ResponsiveContainer width="100%" height={350}>
+        <BarChart data={waterfallData} margin={{ left: 20, right: 10, top: 10, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
           <XAxis
-            dataKey="label"
-            tick={{ fill: CHART_COLORS.axis, fontSize: 12 }}
+            dataKey="shortLabel"
+            tick={{ fill: CHART_COLORS.axis, fontSize: 11 }}
             tickLine={{ stroke: CHART_COLORS.axis }}
-            angle={-45}
-            textAnchor="end"
-            height={120}
+            interval={0}
           />
           <YAxis
-            tick={{ fill: CHART_COLORS.axis }}
+            tick={{ fill: CHART_COLORS.axis, fontSize: 11 }}
             tickLine={{ stroke: CHART_COLORS.axis }}
-            tickFormatter={formatNumber}
+            tickFormatter={(value) => formatCurrencyMillion(value)}
+            width={70}
           />
           <Tooltip
             contentStyle={{
               backgroundColor: 'white',
               border: '1px solid #e2e8f0',
               borderRadius: '6px',
+              fontSize: 12,
             }}
-            formatter={(value: any, name: any, props: any) => {
+            formatter={(_value: any, _name: any, props: any) => {
               const bar = props.payload
-              return [
-                <>
-                  <div>{formatCurrency(bar.value)}</div>
-                  <div className="text-xs text-muted-foreground">
-                    Total: {formatCurrency(bar.end)}
-                  </div>
-                </>,
-                bar.label
-              ]
+              return [formatCurrencyMillion(bar.value), bar.label]
             }}
           />
-          <Legend
-            wrapperStyle={{ paddingTop: '20px' }}
-            iconType="rect"
-          />
-          <Bar
-            dataKey="range"
-            shape={<WaterfallBar />}
-          />
+          <ReferenceLine y={0} stroke={CHART_COLORS.axis} strokeWidth={1} />
+          <Bar dataKey="range" shape={<WaterfallBar />} legendType="none" />
         </BarChart>
       </ResponsiveContainer>
-
-      {/* Summary data row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-        <div className="p-3 border rounded">
-          <div className="text-xs text-muted-foreground">Operativo</div>
-          <div className="text-sm font-semibold">{formatCurrency(cashFlow.operatingCashFlow)}</div>
-        </div>
-        <div className="p-3 border rounded">
-          <div className="text-xs text-muted-foreground">Inversion</div>
-          <div className="text-sm font-semibold">{formatCurrency(cashFlow.investingCashFlow)}</div>
-        </div>
-        <div className="p-3 border rounded">
-          <div className="text-xs text-muted-foreground">Financiamiento</div>
-          <div className="text-sm font-semibold">{formatCurrency(cashFlow.financingCashFlow)}</div>
-        </div>
-        <div className="p-3 border rounded">
-          <div className="text-xs text-muted-foreground">Flujo Neto</div>
-          <div className="text-sm font-semibold">{formatCurrency(cashFlow.netCashFlow)}</div>
-        </div>
-      </div>
     </div>
   )
 }
