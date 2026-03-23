@@ -1,6 +1,6 @@
 # Requirements: Immermex Financial Dashboard
 
-**Defined:** 2026-03-15
+**Defined:** 2026-03-15 (v1.0), 2026-03-22 (v1.1)
 **Core Value:** El usuario puede subir su plantilla mensual y ver inmediatamente todas las métricas financieras del informe actual — con comparativas vs presupuesto y año anterior — sin tocar un Excel.
 
 ## v1 Requirements
@@ -69,6 +69,29 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **FILT-01**: User can filter by period (month/year) and toggle between YTD and monthly views
 - [x] **FILT-02**: User can filter by budget scenario (Base/Optimista/Pesimista) globally across all views
 - [x] **FILT-03**: User can filter by client, product family, and product across sales and profitability views
+
+## v1.1 Requirements
+
+Requirements for milestone v1.1: Production & Macro Trends.
+
+### Production Deployment
+
+- [ ] **DEPLOY-01**: App builds with standalone output and deploys to Railway with HTTPS
+- [ ] **DEPLOY-02**: All environment variables (Supabase URL/key, Banxico/FRED keys) configured server-side in Railway
+- [ ] **DEPLOY-03**: Health check endpoint (/api/health) responds for Railway monitoring
+- [ ] **DEPLOY-04**: Railway cron service deployed and populating external_data on schedule
+
+### Macroeconomic Trends
+
+- [ ] **MACRO-01**: User can view historical FIX USD/MXN trend as line chart
+- [ ] **MACRO-02**: User can view historical Brent crude and Natural Gas trends as line charts
+- [ ] **MACRO-03**: Charts use dual Y-axis when displaying FIX alongside commodity prices
+- [ ] **MACRO-04**: User can select date range presets (30, 90, 365 days) for macro charts
+
+### Report Integration
+
+- [ ] **REPORT-01**: Macro trends section appears in /report page with current data
+- [ ] **REPORT-02**: Print layout hides interactive elements and renders charts cleanly
 
 ## v2 Requirements
 
@@ -146,11 +169,23 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FILT-02 | Phase 10 | Complete |
 | FILT-03 | Phase 10 | Complete |
 
+| DEPLOY-01 | — | Pending |
+| DEPLOY-02 | — | Pending |
+| DEPLOY-03 | — | Pending |
+| DEPLOY-04 | — | Pending |
+| MACRO-01 | — | Pending |
+| MACRO-02 | — | Pending |
+| MACRO-03 | — | Pending |
+| MACRO-04 | — | Pending |
+| REPORT-01 | — | Pending |
+| REPORT-02 | — | Pending |
+
 **Coverage:**
-- v1 requirements: 36 total
-- Mapped to phases: 36
-- Unmapped: 0
+- v1 requirements: 36 total (mapped to phases 1-10)
+- v1.1 requirements: 10 total
+- v1.1 mapped to phases: 0
+- v1.1 unmapped: 10
 
 ---
 *Requirements defined: 2026-03-15*
-*Last updated: 2026-03-15 after roadmap creation*
+*Last updated: 2026-03-22 after v1.1 milestone requirements*
