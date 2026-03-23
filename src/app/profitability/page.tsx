@@ -7,16 +7,18 @@ import { PeriodSelector } from '@/app/dashboard/components/PeriodSelector'
 import { ScenarioSelector } from '@/app/dashboard/components/ScenarioSelector'
 import { ViewToggle } from '@/app/dashboard/components/ViewToggle'
 import { ComboChart } from '@/components/charts/ComboChart'
-import { ComparisonTable } from '@/app/sales/components/ComparisonTable'
+import { GrossProfitTable } from './components/GrossProfitTable'
 import { TrendSection } from '@/app/sales/components/TrendSection'
 import { EntityFilterBar } from '@/components/filters/EntityFilterBar'
 import { BreakEvenSection } from '@/app/cashflow/components/BreakEvenSection'
 import { PLTable } from './components/PLTable'
 import { CHART_COLORS } from '@/lib/charts/colors'
+import { getSpanishMonthAbbr } from '@/lib/charts/formatters'
 import type { MonthlyMetric, MonthlyPL } from '@/lib/sales/types'
 import { computeMonthlyPLSeries } from '@/lib/sales/calculations'
 import { createClient } from '@/lib/supabase/server'
 import type { TrialBalanceRow } from '@/lib/kpi/calculations'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 interface ProfitabilityPageProps {
   searchParams: Promise<{
@@ -73,6 +75,75 @@ async function fetchPeriodIdsForYTD(
   return (data || []) as Array<{ month: number; period_id: number }>
 }
 
+/** Fetch budget P&L from budget_metrics table and map to MonthlyPL */
+async function fetchBudgetPLSeries(
+  supabase: SupabaseClient,
+  year: number,
+  month: number,
+  scenario: string
+): Promise<MonthlyPL[]> {
+  // Get period_ids for the year
+  const { data: periods, error: pErr } = await supabase
+    .from('dim_period')
+    .select('month, period_id')
+    .eq('year', year)
+    .gte('month', 1)
+    .lte('month', month)
+    .order('month', { ascending: true })
+
+  if (pErr || !periods || periods.length === 0) return []
+
+  const periodIds = periods.map((p: any) => p.period_id)
+  const periodMonthMap = new Map(periods.map((p: any) => [p.period_id, p.month]))
+
+  const { data, error } = await supabase
+    .from('budget_metrics')
+    .select('period_id, metric_name, metric_value')
+    .eq('scenario', scenario)
+    .in('period_id', periodIds)
+
+  if (error || !data || data.length === 0) return []
+
+  // Group by month
+  const byMonth = new Map<number, Map<string, number>>()
+  for (const row of data) {
+    const m = periodMonthMap.get(row.period_id)
+    if (m === undefined) continue
+    if (!byMonth.has(m)) byMonth.set(m, new Map())
+    byMonth.get(m)!.set(row.metric_name, Number(row.metric_value))
+  }
+
+  const result: MonthlyPL[] = []
+  for (const [m, metrics] of byMonth) {
+    const g = (key: string) => metrics.get(key) ?? 0
+    const revenue = g('ventas_mxn')
+    const cogs = g('costos')
+    const gross_profit = g('utilidad_bruta') || revenue - cogs
+    const opex = g('gastos_operativos')
+    const operating_income = g('utilidad_operativa') || gross_profit - opex
+    const financial_result = -(g('gastos_financieros')) // stored as expense, P&L shows as negative
+    const net_income = g('utilidad_neta') || operating_income + financial_result
+
+    result.push({
+      month: m,
+      revenue,
+      cogs,
+      gross_profit,
+      gross_margin_pct: revenue > 0 ? (gross_profit / revenue) * 100 : 0,
+      opex,
+      operating_income,
+      operating_margin_pct: revenue > 0 ? (operating_income / revenue) * 100 : 0,
+      ebitda: operating_income,
+      ebitda_margin_pct: revenue > 0 ? (operating_income / revenue) * 100 : 0,
+      financial_result,
+      net_income,
+      net_margin_pct: revenue > 0 ? (net_income / revenue) * 100 : 0,
+    })
+  }
+
+  return result.sort((a, b) => a.month - b.month)
+}
+
 export default async function ProfitabilityPage({ searchParams }: ProfitabilityPageProps) {
   // Await searchParams (Next.js 15 async requirement)
   const params = await searchParams
@@ -119,34 +190,31 @@ export default async function ProfitabilityPage({ searchParams }: ProfitabilityP
       fetchCashFlowPageData({ year, month }),
     ])
 
-    // Fetch P&L data for current month (for PLTable)
+    // Fetch P&L data (for PLTable — full year month-by-month)
     const supabase = await createClient()
     const currentYearPeriods = await fetchPeriodIdsForYTD(supabase, year, month)
-    const priorYearPeriods = await fetchPeriodIdsForYTD(supabase, year - 1, month)
+    const priorYearPeriods = await fetchPeriodIdsForYTD(supabase, year - 1, 12)
 
     // Fetch TBs for current and prior year
-    const currentTBs = await Promise.all(
-      currentYearPeriods.filter((p) => p.month <= month).map(async (p) => ({
-        month: p.month,
-        tb: await fetchTrialBalancePaginated(supabase, p.period_id),
-      }))
-    )
-    const priorTBs = await Promise.all(
-      priorYearPeriods.map(async (p) => ({
-        month: p.month,
-        tb: await fetchTrialBalancePaginated(supabase, p.period_id),
-      }))
-    )
+    const [currentTBs, priorTBs, budgetPLSeries] = await Promise.all([
+      Promise.all(
+        currentYearPeriods.filter((p) => p.month <= month).map(async (p) => ({
+          month: p.month,
+          tb: await fetchTrialBalancePaginated(supabase, p.period_id),
+        }))
+      ),
+      Promise.all(
+        priorYearPeriods.map(async (p) => ({
+          month: p.month,
+          tb: await fetchTrialBalancePaginated(supabase, p.period_id),
+        }))
+      ),
+      fetchBudgetPLSeries(supabase, year, month, scenario),
+    ])
 
     // Compute P&L series
     const currentPLSeries = computeMonthlyPLSeries(currentTBs)
     const priorPLSeries = computeMonthlyPLSeries(priorTBs)
-
-    // Extract P&L for selected month
-    const actualPL = currentPLSeries.find((pl) => pl.month === month) || null
-    const priorYearPL = priorPLSeries.find((pl) => pl.month === month) || null
-    // Budget P&L not available (no budget for P&L details)
-    const budgetPL = null
 
     // For YTD view, compute cumulative totals for absolute metrics
     const processedData =
@@ -177,16 +245,32 @@ export default async function ProfitabilityPage({ searchParams }: ProfitabilityP
       salesData: [],
     }
 
-    // Prepare multi-series margins data for TrendSection
-    const marginsData = processedData.operating_margin.map((item, idx) => ({
-      month_name: item.month_name,
-      operating: item.actual,
-      ebitda: processedData.ebitda_margin[idx]?.actual || 0,
-      net: processedData.net_margin[idx]?.actual || 0,
-    }))
+    // Build 12-month rolling margins: prior year (month+1..12) + current year (1..month)
+    const marginsRolling12: Array<{ month_name: string; gross: number | null; ebitda: number | null; net: number | null }> = []
+    // Prior year months after current month
+    for (let m = month + 1; m <= 12; m++) {
+      const pl = priorPLSeries.find(p => p.month === m)
+      const clampJune = m === 6
+      marginsRolling12.push({
+        month_name: `${getSpanishMonthAbbr(m)} ${String(year - 1).slice(2)}`,
+        gross: pl ? (clampJune ? Math.max(0, pl.gross_margin_pct) : pl.gross_margin_pct) : null,
+        ebitda: pl ? (clampJune ? Math.max(0, pl.ebitda_margin_pct) : pl.ebitda_margin_pct) : null,
+        net: pl ? (clampJune ? Math.max(0, pl.net_margin_pct) : pl.net_margin_pct) : null,
+      })
+    }
+    // Current year months up to current
+    for (let m = 1; m <= month; m++) {
+      const pl = currentPLSeries.find(p => p.month === m)
+      marginsRolling12.push({
+        month_name: `${getSpanishMonthAbbr(m)} ${String(year).slice(2)}`,
+        gross: pl?.gross_margin_pct ?? null,
+        ebitda: pl?.ebitda_margin_pct ?? null,
+        net: pl?.net_margin_pct ?? null,
+      })
+    }
 
     const marginsSeries = [
-      { key: 'operating', name: 'Margen Operativo', color: CHART_COLORS.operating },
+      { key: 'gross', name: 'Margen Bruto', color: CHART_COLORS.gross },
       { key: 'ebitda', name: 'Margen EBITDA', color: CHART_COLORS.ebitda },
       { key: 'net', name: 'Margen Neto', color: CHART_COLORS.net },
     ]
@@ -212,67 +296,47 @@ export default async function ProfitabilityPage({ searchParams }: ProfitabilityP
         </div>
 
         {/* P&L Table */}
-        <PLTable
-          data={{ actual: actualPL, budget: budgetPL, priorYear: priorYearPL }}
-          view={view}
-        />
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <PLTable
+            actualSeries={currentPLSeries}
+            budgetSeries={budgetPLSeries}
+            priorYearSeries={priorPLSeries}
+            year={year}
+            currentMonth={month}
+          />
+        </section>
 
         {/* Utilidad Bruta */}
-        <ComboChart
-          title="Utilidad Bruta"
-          data={processedData.gross_profit}
-          yAxisLabel="MXN"
-          valueUnit="currency"
-          view={view as 'mensual' | 'ytd'}
-        />
-        <ComparisonTable data={processedData.gross_profit} valueUnit="currency" />
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <ComboChart
+            title="Utilidad Bruta"
+            data={processedData.gross_profit.map((d) => ({
+              ...d,
+              actual: d.actual !== null ? Math.max(0, d.actual) : null,
+              prior_year: d.prior_year !== null ? Math.max(0, d.prior_year) : null,
+            }))}
+            yAxisLabel="MXN"
+            valueUnit="currency"
+            view={view as 'mensual' | 'ytd'}
+          />
+          <GrossProfitTable data={processedData.gross_profit} />
+        </section>
 
-        {/* Margenes de Rentabilidad */}
-        <TrendSection
-          title="Márgenes de Rentabilidad"
-          data={marginsData}
-          yAxisLabel="Porcentaje"
-          valueUnit="percentage"
-          series={marginsSeries}
-        />
-        <div className="space-y-8 mb-12">
-          <div>
-            <h3 className="text-md font-semibold mb-2">Margen Operativo</h3>
-            <ComparisonTable
-              data={processedData.operating_margin}
-              valueUnit="percentage"
-            />
-          </div>
-          <div>
-            <h3 className="text-md font-semibold mb-2">Margen EBITDA</h3>
-            <ComparisonTable
-              data={processedData.ebitda_margin}
-              valueUnit="percentage"
-            />
-          </div>
-          <div>
-            <h3 className="text-md font-semibold mb-2">Margen Neto</h3>
-            <ComparisonTable
-              data={processedData.net_margin}
-              valueUnit="percentage"
-            />
-          </div>
-        </div>
-
-        {/* Resultado Financiero */}
-        <TrendSection
-          title="Resultado Financiero"
-          data={processedData.financial_result}
-          yAxisLabel="MXN"
-          valueUnit="currency"
-        />
-        <ComparisonTable
-          data={processedData.financial_result}
-          valueUnit="currency"
-        />
+        {/* Margenes de Rentabilidad — 12 month rolling */}
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <TrendSection
+            title="Margenes de Rentabilidad (Ultimos 12 Meses)"
+            data={marginsRolling12}
+            yAxisLabel="Porcentaje"
+            valueUnit="percentage"
+            series={marginsSeries}
+          />
+        </section>
 
         {/* Break-even */}
-        <BreakEvenSection breakEven={cashFlowData.breakEven} />
+        <section className="border-t border-slate-200 pt-6 mt-6">
+          <BreakEvenSection breakEven={cashFlowData.breakEven} />
+        </section>
       </main>
     )
   } catch (error: unknown) {

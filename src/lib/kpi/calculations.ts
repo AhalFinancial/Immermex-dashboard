@@ -38,54 +38,139 @@ export interface CalculateAllKPIsParams {
  * Only sums accounts that have NO children in the dataset to avoid double-counting.
  * A parent account's code is a prefix of its children (e.g., 501-001-000 is parent of 501-001-001).
  */
+/**
+ * Sums trial balance accounts in a range using level-2 parents (XXX-000-000)
+ * as the source of truth. In this COA, level-2 parents always hold the correct
+ * total for their segment. Children are partial breakdowns that may not sum to
+ * the parent, so we use the parent balance directly.
+ *
+ * For segments without a level-2 parent (e.g., 501 has no 501-000-000),
+ * falls back to summing individual accounts with level-3 parent dedup.
+ */
 export function sumAccountRange(
   data: TrialBalanceRow[],
   startPrefix: string,
   endPrefix: string
 ): number {
-  // Filter to accounts in range
   const inRange = data.filter((row) => {
     const firstSegment = row.cuenta_codigo.split('-')[0]
     return firstSegment >= startPrefix && firstSegment <= endPrefix
   })
 
-  // Build set of all codes in range for parent detection
-  const allCodes = new Set(inRange.map((r) => r.cuenta_codigo))
+  // Group by first segment
+  const segments = new Map<string, TrialBalanceRow[]>()
+  for (const row of inRange) {
+    const seg = row.cuenta_codigo.split('-')[0]
+    if (!segments.has(seg)) segments.set(seg, [])
+    segments.get(seg)!.push(row)
+  }
 
-  // An account is a parent if another account exists that is more specific.
-  // Hierarchy: X00-000-000 → X0Y-000-000 → X0Y-ZZZ-000 → X0Y-ZZZ-CCC
-  // Key: 500-000-000 is parent of 501-xxx (different first segments but same hundreds digit)
-  return inRange
-    .filter((row) => {
-      const [a, b, c] = row.cuenta_codigo.split('-')
-      if (c === '000' && b === '000') {
-        // Level 2 (AAA-000-000): parent if ANY more-specific account exists in range
-        // Check 1: same first segment, different sub (AAA-BBB-* where BBB != 000)
-        // Check 2: related first segment (e.g., 500 is parent of 501-xxx)
-        //          An X00 account is parent if any X01..X99 accounts exist
-        const isHundred = a.endsWith('00') // e.g., 500, 400, 200
-        for (const code of allCodes) {
-          if (code === row.cuenta_codigo) continue
-          const parts = code.split('-')
-          // Same first segment, more specific sub-accounts
-          if (parts[0] === a && parts[1] !== '000') return false
-          // X00 is parent of X01..X99 (e.g., 500-000-000 parents 501-xxx-xxx)
-          if (isHundred && parts[0] !== a && parts[0].charAt(0) === a.charAt(0)
-            && parseInt(parts[0]) > parseInt(a) && parseInt(parts[0]) < parseInt(a) + 100) {
-            return false
-          }
-        }
-      } else if (c === '000') {
-        // Level 3 (AAA-BBB-000): parent if any AAA-BBB-CCC exists where CCC != 000
-        for (const code of allCodes) {
-          const parts = code.split('-')
-          if (parts[0] === a && parts[1] === b && parts[2] !== '000') return false
-        }
+  // Collect per-segment totals (using level-2 parent when available)
+  const segTotals = new Map<string, number>()
+  for (const [seg, rows] of segments) {
+    const parent = rows.find((r) => r.cuenta_codigo === `${seg}-000-000`)
+    segTotals.set(seg, parent ? parent.saldo_final : sumWithLevel3Dedup(rows))
+  }
+
+  // Cross-segment parent dedup: X00 (e.g., 500) may be parent of X01..X99 (501..599)
+  // If X00-000-000 balance ≈ sum of X01..X99 segment totals, exclude the children segments
+  const excludeSegs = new Set<string>()
+  for (const [seg] of segTotals) {
+    if (!seg.endsWith('00')) continue // only "hundred" segments (400, 500, 600, 700, etc.)
+    const prefix = seg.charAt(0)
+    const base = parseInt(seg)
+    let childSum = 0
+    let hasChild = false
+    for (const [childSeg, childTotal] of segTotals) {
+      if (childSeg === seg) continue
+      if (childSeg.charAt(0) !== prefix) continue
+      const childNum = parseInt(childSeg)
+      if (childNum > base && childNum < base + 100) {
+        childSum += childTotal; hasChild = true
       }
-      // Level 4 (AAA-BBB-CCC): always a leaf
-      return true
-    })
+    }
+    if (!hasChild) continue
+    const parentVal = segTotals.get(seg)!
+    const diff = Math.abs(parentVal - childSum)
+    const thresh = Math.max(Math.abs(parentVal), Math.abs(childSum)) * 0.02
+    if (diff <= Math.max(thresh, 10)) {
+      // X00 is summary of X01..X99 — keep children (more granular), exclude parent
+      excludeSegs.add(seg)
+    }
+  }
+
+  let total = 0
+  for (const [seg, val] of segTotals) {
+    if (!excludeSegs.has(seg)) total += val
+  }
+  return total
+}
+
+/**
+ * Sums rows deduplicating level-3 parents (AAA-BBB-000) against their children.
+ * Always prefers the parent value when children exist — the parent is the
+ * authoritative accounting total. Adjustments may be posted at the parent level
+ * without flowing to detail children, so children can under-count.
+ */
+function sumWithLevel3Dedup(rows: TrialBalanceRow[]): number {
+  const byCode = new Map(rows.map((r) => [r.cuenta_codigo, r.saldo_final]))
+  const exclude = new Set<string>()
+
+  for (const row of rows) {
+    const [a, b, c] = row.cuenta_codigo.split('-')
+    if (c !== '000') continue // only check level-3 parents
+    let hasChild = false
+    for (const [code] of byCode) {
+      const p = code.split('-')
+      if (p[0] === a && p[1] === b && p[2] !== '000') {
+        hasChild = true; break
+      }
+    }
+    if (!hasChild) continue
+    // Parent exists with children — exclude children, keep parent (authoritative total)
+    for (const [code] of byCode) {
+      const p = code.split('-')
+      if (p[0] === a && p[1] === b && p[2] !== '000') {
+        exclude.add(code)
+      }
+    }
+  }
+
+  return rows.filter((r) => !exclude.has(r.cuenta_codigo))
+    .reduce((s, r) => s + r.saldo_final, 0)
+}
+
+/** Sum saldo_final for specific account codes (exact match) */
+export function sumSpecificAccounts(
+  data: TrialBalanceRow[],
+  codes: string[]
+): number {
+  const codeSet = new Set(codes)
+  return data
+    .filter((row) => codeSet.has(row.cuenta_codigo))
     .reduce((sum, row) => sum + row.saldo_final, 0)
+}
+
+/**
+ * Sum an account range but EXCLUDE specific sub-account prefixes.
+ * excludePrefixes matches against the first two segments (e.g. '108-005', '108-006').
+ */
+export function sumAccountRangeExcluding(
+  data: TrialBalanceRow[],
+  startPrefix: string,
+  endPrefix: string,
+  excludePrefixes: string[]
+): number {
+  const filtered = data.filter((row) => {
+    const firstSegment = row.cuenta_codigo.split('-')[0]
+    if (firstSegment < startPrefix || firstSegment > endPrefix) return false
+    for (const prefix of excludePrefixes) {
+      if (row.cuenta_codigo.startsWith(prefix)) return false
+    }
+    return true
+  })
+  // For filtered sets, use the same segment-based approach
+  return sumAccountRange(filtered, startPrefix, endPrefix)
 }
 
 /**
