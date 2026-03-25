@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-03-25T16:39:00.393Z",
+  "phase": "11",
+  "phase_name": "railway-production-deployment",
+  "phase_dir": ".planning/phases/11-railway-production-deployment",
+  "plan": 2,
+  "task": 1,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "Configure standalone output and update start script", "status": "done", "commit": "15bc84c", "plan": "11-01"},
+    {"id": 2, "name": "Create /api/health endpoint for Railway monitoring", "status": "done", "commit": "7eb6a20", "plan": "11-01"}
+  ],
+  "remaining_tasks": [
+    {"id": 1, "name": "Apply migration 00008 to production Supabase", "status": "not_started", "plan": "11-02", "type": "checkpoint:human-action"},
+    {"id": 2, "name": "Deploy web service to Railway and configure environment variables", "status": "not_started", "plan": "11-02", "type": "checkpoint:human-action"},
+    {"id": 3, "name": "Deploy cron service to Railway and verify external data population", "status": "not_started", "plan": "11-02", "type": "checkpoint:human-action"}
+  ],
+  "blockers": [],
+  "human_actions_pending": [
+    {"action": "Run migration 00008_create_external_data_tables.sql in Supabase SQL Editor (project pzwgnqkeacvmaxevkdmk)", "context": "Creates external_data table, indexes, and get_latest_external_data/upsert_external_data functions needed by cron service", "blocking": true},
+    {"action": "Create Railway project from GitHub repo, configure env vars (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, RAILWAY_HEALTHCHECK_TIMEOUT_SEC), set healthcheck path to /api/health, generate public domain", "context": "Deploy Next.js dashboard to Railway with HTTPS", "blocking": true},
+    {"action": "Create Railway cron service for railway-cron/ directory, configure env vars (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BANXICO_TOKEN, FRED_API_KEY, BACKFILL=true), set schedule 0 6 * * *, trigger manual run, then set BACKFILL=false", "context": "Populate external_data table with FIX/Brent/Gas historical data", "blocking": true}
+  ],
+  "decisions": [
+    {"decision": "Added outputFileTracingRoot to next.config.ts", "rationale": "Fix workspace root detection issue causing nested directory structure in standalone build", "phase": "11"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Apply migration 00008 in Supabase SQL Editor, then type 'migration applied' to continue plan 11-02 task 1",
+  "context_notes": "Phase 11 Wave 1 (plan 11-01) completed successfully — standalone build config + health endpoint. Wave 2 (plan 11-02) is entirely human-action checkpoints for Railway/Supabase dashboard configuration. All 3 tasks in plan 11-02 require user to perform actions in external dashboards. The execute-phase orchestrator was at the Wave 2 checkpoint presentation stage."
+}
