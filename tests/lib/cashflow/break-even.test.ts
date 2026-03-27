@@ -121,7 +121,7 @@ describe('transformToWaterfall', () => {
     expect(result[2].range).toEqual([190000, 210000])
 
     // Bar 4: AP adjustment (positive impact)
-    expect(result[3].label).toBe('Cuentas por Pagar')
+    expect(result[3].label).toBe('Proveedores')
     expect(result[3].value).toBe(30000)
     expect(result[3].start).toBe(210000)
     expect(result[3].end).toBe(240000)
@@ -137,7 +137,7 @@ describe('transformToWaterfall', () => {
     expect(result[4].range).toEqual([190000, 240000])
 
     // Bar 6: Financing (positive)
-    expect(result[5].label).toBe('Financiamiento')
+    expect(result[5].label).toBe('Deuda Financiera')
     expect(result[5].value).toBe(20000)
     expect(result[5].start).toBe(190000)
     expect(result[5].end).toBe(210000)
